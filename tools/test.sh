@@ -362,14 +362,10 @@ expect_line clean-nextjs "REQ-26 nextjs: unrelated passflow modules pass" '^PASS
 
 echo "# Repo structure"
 # REQ-13: every skill named in skills/index.json has a scripts/index.json byte-identical to skills/index.json.
-# The passflow-mcp-* skills are not in skills/index.json and have no scripts/.
 found=0
-for d in "$ROOT"/skills/*/; do
-  [ -d "$d" ] || continue
-  name=$(basename "$d")
-  case "$name" in passflow-mcp-*) continue ;; esac
+for name in $(jq -r '.stacks[]?.skill // empty' "$ROOT/skills/index.json" 2>/dev/null | LC_ALL=C sort -u); do
   found=1
-  copy="$d/scripts/index.json"
+  copy="$ROOT/skills/$name/scripts/index.json"
   if [ ! -f "$copy" ]; then
     fail "REQ-13 $name/scripts/index.json exists" "missing"
   elif cmp -s "$ROOT/skills/index.json" "$copy"; then
@@ -379,7 +375,7 @@ for d in "$ROOT"/skills/*/; do
   fi
 done
 if [ "$found" -eq 0 ]; then
-  fail "REQ-13 skill folders exist" "no skills/<name>/ folders found"
+  fail "REQ-13 skills/index.json names skills" "no stacks[].skill entries found"
 fi
 
 echo

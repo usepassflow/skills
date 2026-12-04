@@ -32,7 +32,7 @@ Tool names are written bare here (`project_status`). A client shows them with a 
 
 2. **Settings errors.** If `settings_errors.errors` is not empty, explain each line with `references/settings-errors.md`. Tell the person plainly:
    - Every write through the MCP is refused while they are there, after its confirmation.
-   - Most reads are closed too. Only `project_status` and `settings_read` `get`, `schema` and `oidc` still answer.
+   - Most reads are closed too. Only `projects_list`, `project_status` and `settings_read` `get`, `schema` and `oidc` still answer.
    - The fix is made in the admin panel: the page the field belongs to (`references/settings-errors.md` maps each one), or Server settings.
 
 3. **Storage down.** If `storage.storage` is `error`, a storage did not start. Report `storage.error_id` (`error.storage.connection.error`). The storage's own error, which can name hosts and accounts, is only in the server log: ask the person to read it there. This field does not cover the storage that holds the MCP connections. If that one were down, no tool would answer at all.

@@ -276,7 +276,7 @@ The 11 actions marked K. The audit records that the answer held a credential, ne
 
 ## Confirmation
 
-1. An action marked C runs only when confirmed. The order is: layer, arguments, project, confirmation, then the admin call.
+1. An action marked C runs only when confirmed. The server checks in this order: layer, action and argument names, project, the id, `query` and `body` checks, confirmation, then the admin call. A call that fails an earlier check is never asked about.
 2. A client on MCP protocol `2026-07-28` or later that declared form elicitation gets one yes-or-no question: "Client "<name>" asks to run <tool> <action> in project "<project>" with these arguments: ...". A `confirm` argument counts for nothing there.
 3. Any other client passes `confirm: true` in the arguments. Once a client that can be asked has called any tool on a connection, that connection confirms only by the question, for good: `confirm: true` then answers `error.mcp.confirmation.question.required`.
 4. One confirmation covers the same tool, action, project and arguments for one minute. Nothing records that it was used: a repeated create makes a second object, and a repeated app or M2M rotate rotates again. A webhook rotate while the previous secret is still valid (24 hours) is refused with `error.api.webhook.rotation_pending`.

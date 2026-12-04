@@ -11,7 +11,7 @@
       "name": "passflow",
       "source": "./",
       "description": "Agent skills that add Passflow sign-in to a Node API, a Next.js app, a React + Vite app with a Node API, or a TanStack Start app, and check the result; and skills that connect an agent to a Passflow server's admin MCP to check, change and audit a project.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "security",
       "homepage": "https://github.com/usepassflow/skills",
       "license": "MIT"

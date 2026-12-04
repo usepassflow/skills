@@ -1,6 +1,6 @@
 {
   "name": "passflow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Agent skills that add Passflow sign-in to a Node API, a Next.js app, a React + Vite app with a Node API, or a TanStack Start app, and check the result; and skills that connect an agent to a Passflow server's admin MCP to check, change and audit a project.",
   "author": {
     "name": "Passflow",

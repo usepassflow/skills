@@ -4,19 +4,11 @@ What the person chooses on the connect screen, and what each choice allows.
 
 ## Layers
 
-Each layer is one OAuth scope. The client sees only the tools of the layers the connection holds; a call to any other tool answers `error.mcp.layer.missing`.
-
-| Scope | Switch on the connect screen | Starts | Tools |
-|---|---|---|---|
-| `mcp` | none: always granted | on | `projects_list`, `project_status`, `stats_read`, `user_activity_read` |
-| `users:read` | View users | on | `users_read`, `tenants_read`, `invites_read` |
-| `users:write` | Change users | off | `users_write`, `user_2fa_recovery`, `tenants_write`, `invites_write` |
-| `settings:read` | View settings | on | `apps_read`, `settings_read`, `webhooks_read`, `connections_read` |
-| `settings:write` | Change settings | off | `apps_write`, `settings_write`, `webhooks_write`, `connections_write`, `services_test` |
+Each layer is one OAuth scope. Every layer but `mcp`, which is always granted, is one switch on the connect screen. The table of layers, switches and tools is in `tools.md` (Layers). The client sees only the tools of the layers the connection holds; a call to any other tool answers `error.mcp.layer.missing`.
 
 - The read switches start on and the write switches start off, whatever the client asked for.
 - **A write layer does not include its read layer.** Change users without View users cannot find a user first. Keep the read layer on with its write layer.
-- With every switch off, the agent sees only the server's status and statistics ("Status only").
+- With every switch off, the agent still has the `mcp` layer: the projects, the server's status, statistics and users' activity logs (`projects_list`, `project_status`, `stats_read`, `user_activity_read`).
 - Change settings shows a red line: "This allows everything the settings page allows." That covers apps and their secrets, webhooks, sign-in connections, email templates and every server setting.
 
 ## Which layers a task needs
@@ -67,9 +59,9 @@ Reconnect when:
 - the connection ended (its lifetime, or 30 days without use);
 - the client must register again (after a signing-key change on the server, or 90 days after it registered).
 
-## Confirmation by question is one-way
+## Confirmation by question
 
-When a client that can ask the person questions (MCP protocol `2026-07-28` or later with form elicitation) calls any tool on a connection, the connection is marked. From then on, a confirmed action on that connection is confirmed only by the client's question; `confirm: true` from another client answers `error.mcp.confirmation.question.required`. The mark is never cleared. To use a client that cannot ask, connect again from that client.
+How confirmed actions are confirmed, and why a connection used once by a client that can ask questions then confirms only by question, is in `tools.md` (Confirmation). To use a client that cannot ask, the person can connect again from that client: a new connection starts unmarked.
 
 ## Disconnect
 

@@ -1,6 +1,6 @@
 ---
 name: passflow-mcp-manage
-description: Changes a Passflow project through the Passflow admin MCP, one confirmed call at a time - users, tenants, roles and groups, invites, apps and M2M apps, settings, email templates, webhooks and enterprise sign-in connections (OIDC, SAML). Use when asked to create, update, block, unblock or delete a user, end a user's sessions, issue a password reset token, recover a lost second factor, invite someone, create an app or rotate its secret, change a setting, or add, test or rotate a webhook. Reads the object before it writes, asks for a write layer only when the task needs it, and never repeats a secret into the chat beyond what the task needs. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for read-only checks (use passflow-mcp-health) or for logs and statistics (use passflow-mcp-activity).
+description: Changes a Passflow project through the Passflow admin MCP, one confirmed call at a time - users, tenants, roles and groups, invites, apps and M2M apps, settings, email templates, webhooks and enterprise sign-in connections (OIDC, SAML). Use when asked to create, update, block, unblock or delete a user, end a user's sessions, issue a password reset token, recover a lost second factor, invite someone, create an app or rotate its secret, change a setting, or add, test or rotate a webhook. Reads the object before it writes, asks for a write layer only when the task needs it, and keeps secrets out of the chat: a secret goes where the person names, and into the chat only once, when the person must copy it by hand. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for read-only checks (use passflow-mcp-health) or for logs and statistics (use passflow-mcp-activity).
 compatibility: Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage; any MCP client with Streamable HTTP and OAuth, such as Claude Code or Codex.
 license: MIT
 ---
@@ -55,15 +55,25 @@ Check each one before the first write. If one fails, stop and tell the person wh
    Run it?
    ```
 
+   **A secret the person gives goes in the body, not in the chat.** A password or secret the person supplies inside a body, such as an email or SMS provider password or key in `settings_write update`, or an upstream OIDC `client_secret` in `connections_write create` or `update`, is never written out when you show the call. Name the field and leave the value out:
+
+   ```text
+   connections_write update, project default, connection_id 2aBc...: the body from get, with
+   client_secret set to <the value you gave, not shown>. Replaces the connection's settings.
+   Run it?
+   ```
+
+   The value still travels in the call itself, and a client may show tool calls and its confirmation question on screen. If nobody should see the value, send the person to the admin panel page for that setting or connection and make the change there.
+
    For a credential action, also say where the value will go (step 5). Wait for a clear yes to this call. "Go ahead with everything" for several calls is not a yes to each: go through them one at a time (step 7).
 
 4. **Call it.**
-   - A confirmed action (C in `references/tools.md`): pass `confirm: true`, only now, only after the yes, and with exactly the arguments you showed.
+   - A confirmed action (C in `references/tools.md`): pass `confirm: true`, only now, only after the yes, and with exactly the arguments you showed (a secret you left out of the shown call goes in as the person gave it).
    - If the client shows its own question ("Client ... asks to run ..."), the person answers that question. You do not answer it for them. Its yes covers that one call for one minute.
    - An action that is not confirmed: never pass `confirm`. The server refuses it as an invalid argument.
    - The arguments changed after the yes (another id, another body): show the new call and ask again.
 
-5. **Credential answer.** Follow `references/secrets.md`. Write the value only to the place the person named: their secret manager, an env file outside the repository or one git ignores, the receiving service's config. Show it in the chat only when the person has to copy it by hand, then say once that it will not be shown again. After that, refer to it by where it is ("the new secret is in `./webhook-secret.env` as `WEBHOOK_SECRET`"), never by value.
+5. **Credential answer.** Follow `references/secrets.md`. Write the value only to the place the person named: their secret manager, the receiving service's config, or an env file outside the repository (inside it only when the person asks and git ignores the file). Make a file owner-only before the value goes in. Show the value in the chat only when the person has to copy it by hand, then say once that it will not be shown again. After that, refer to it by where it is ("the new secret is in `~/.config/passflow/webhook.env` as `WEBHOOK_SECRET`"), never by value.
 
 6. **Read after.** Read the object again and report what changed, field by field. On a timeout, an error you cannot explain, or an answer you did not see, read before you call again. A second confirmed create makes a second object, and a second rotate rotates the secret again.
 
@@ -77,7 +87,7 @@ Check each one before the first write. If one fails, stop and tell the person wh
 - **One agreement, one call.** `confirm: true` never on the first ask, never for a call the person did not see, never batched, never on an action that is not confirmed.
 - **The person answers the client's own question.** Do not tell them which button to press beyond what they agreed in chat.
 - **Write layers only for the task in front of you.** Ask for the one the task needs, and suggest reconnecting without it when the task is done.
-- **Credentials stay out of the chat.** `token`, `code`, `link`, `secret` and `client_secret` (an invite `link` too) go only where the person named. Never into a commit, a log, a code comment, or a file in the repository that git does not ignore. Never repeat one later in the conversation.
+- **Credentials stay out of the chat.** `token`, `code`, `link`, `secret` and `client_secret` (an invite `link` too) go only where the person named. A password or secret the person gives for a body is named, never written out, when you show the call. Never into a commit, a log, a code comment, or a file in the repository that git does not ignore. Never repeat one later in the conversation.
 - **Prefer the admin panel when a person needs to see a secret on screen.** For an existing app's secret: Apps, the app, its client secret. Then you never hold it.
 - **Never more than named.** Never block, delete or end the sessions of a user the person did not name. Never `settings_write update` a section you did not read first. The admin identity user cannot be changed (the server answers 404).
 - **Real traffic.** `services_test email` sends the welcome email to a real address. `services_test sms` sends a real text. `webhooks_write test` sends a real request to the receiver. Say so before you call.
@@ -93,7 +103,7 @@ Check each one before the first write. If one fails, stop and tell the person wh
 ## Troubleshooting
 
 - **`error.mcp.confirmation.required`.** The action is confirmed and the call had no `confirm: true`, or the person said no to the client's question. Ask in chat (step 3), then call with `confirm: true` after the yes.
-- **`error.mcp.confirmation.question.required`.** A client that can ask questions has used this connection, so only a question confirms. Use that client, make the change in the admin panel, or connect again from this client (`passflow-mcp-connect`).
+- **`error.mcp.confirmation.question.required`.** A client that can ask questions has used this connection, so only a question confirms. Use that client, or make the change in the admin panel.
 - **`error.mcp.confirmation.too.long`.** The arguments are over 64 KB, too long to show. Make the change in the admin panel.
 - **`error.mcp.argument.invalid` naming `confirm`.** The action is not confirmed. Drop `confirm`. Naming another argument: an id that does not fit its pattern, a `query` key the action does not take (`query.<key>`), a missing needed key (`query.template_type`), or `body` on an action without one.
 - **`error.mcp.layer.missing`.** The connection lacks that layer. Reconnect with it on (`passflow-mcp-connect`).
