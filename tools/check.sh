@@ -5,10 +5,13 @@
 #
 # 1. Every JSON file parses; the marketplace and plugin manifests have their required fields.
 #    skills/index.json has exactly the schema-1 fields (an unknown field anywhere fails), and no file a
-#    skill writes is both allowed and denied. Each skill's scripts/index.json is a byte-identical copy.
+#    skill writes is both allowed and denied. Each skill named in skills/index.json has a byte-identical copy
+#    in its scripts/index.json.
 # 2. Every skills/*/SKILL.md has frontmatter with name = its directory, a description of at most
 #    1024 characters, and no keys other than name, description, compatibility and license (which must be MIT).
-# 3. Every skill in skills/index.json exists, and every skill directory is in skills/index.json.
+# 3. Every skill in skills/index.json exists. A skill folder not in skills/index.json must be named
+#    passflow-mcp-*, have a SKILL.md and no scripts/, and skills/index.json names no passflow-mcp-* skill.
+# 3b. references/tools.md exists and is byte-identical in every passflow-mcp-* skill.
 # 4. shellcheck passes on every *.sh.
 # 5. scripts/lib.sh is byte-identical in every skill. It has no here-documents or here-strings, and verify.sh
 #    has only its usage text: bash may need a temp file for one, and where it cannot create it there is no input.
@@ -196,7 +199,8 @@ done
 # ---------------------------------------------------------------- 1c. index.json copies
 
 copy_ok=1
-for d in skills/*/; do
+for skill in $(jq -r '.stacks[]?.skill // empty' skills/index.json 2>/dev/null | LC_ALL=C sort -u); do
+  d="skills/$skill/"
   [ -f "${d}SKILL.md" ] || continue
   if [ ! -f "${d}scripts/index.json" ]; then
     fail copies "${d}scripts/index.json is missing; copy skills/index.json there"
@@ -332,12 +336,52 @@ EOF
 for d in skills/*/; do
   [ -d "$d" ] || continue
   skill="$(basename "$d")"
-  if ! jq -e --arg s "$skill" 'any(.stacks[]; .skill == $s)' skills/index.json >/dev/null 2>&1; then
-    fail index "skills/$skill is not in skills/index.json"
-    idx_ok=0
+  if jq -e --arg s "$skill" 'any(.stacks[]; .skill == $s)' skills/index.json >/dev/null 2>&1; then
+    case "$skill" in
+      passflow-mcp-*)
+        fail index "skills/index.json names $skill; a passflow-mcp-* skill is never picked by stack"
+        idx_ok=0
+        ;;
+    esac
+    continue
   fi
+  case "$skill" in
+    passflow-mcp-*)
+      if [ ! -f "${d}SKILL.md" ]; then
+        fail index "skills/$skill has no SKILL.md"
+        idx_ok=0
+      fi
+      if [ -e "${d}scripts" ]; then
+        fail index "skills/$skill has scripts/; a skill outside skills/index.json has none"
+        idx_ok=0
+      fi
+      ;;
+    *)
+      fail index "skills/$skill is not in skills/index.json; only passflow-mcp-* skills may be left out"
+      idx_ok=0
+      ;;
+  esac
 done
 [ "$idx_ok" -eq 1 ] && pass index
+
+# ---------------------------------------------------------------- 3b. passflow-mcp-* shared reference
+
+mcp_ok=1
+mcp_master=''
+for d in skills/passflow-mcp-*/; do
+  [ -d "$d" ] || continue
+  ref="${d}references/tools.md"
+  if [ ! -f "$ref" ]; then
+    fail mcp "$ref is missing"
+    mcp_ok=0
+  elif [ -z "$mcp_master" ]; then
+    mcp_master="$ref"
+  elif ! cmp -s "$mcp_master" "$ref"; then
+    fail mcp "$ref differs from $mcp_master"
+    mcp_ok=0
+  fi
+done
+[ "$mcp_ok" -eq 1 ] && pass mcp
 
 # ---------------------------------------------------------------- 4. shellcheck
 

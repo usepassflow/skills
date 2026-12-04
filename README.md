@@ -1,10 +1,12 @@
 # Passflow skills
 
-Agent skills that add Passflow sign-in to an app. A coding agent reads a skill, copies its files into the app, wires them in and runs the skill's checks. The same skills work as a Claude Code plugin and through `npx skills`.
+Agent skills for Passflow. The sign-in skills add Passflow sign-in to an app: a coding agent reads a skill, copies its files into the app, wires them in and runs the skill's checks. The project admin skills connect an agent to a Passflow server's admin MCP and use it to check, change and audit a project. The same skills work as a Claude Code plugin and through `npx skills`.
 
-**Not released yet:** `@passflow/nextjs`, `@passflow/tanstack-react-start` and `@passflow/node` 0.2.0 are not on npm yet. Until they are, the Next.js and TanStack Start skills cannot install their package, and the Node API and React + Vite skills type-check only against `@passflow/node` 0.2.0. [SDK-SURFACE.md](SDK-SURFACE.md) lists every package call the skills use and its status.
+**Not released yet:** for the sign-in skills, `@passflow/nextjs`, `@passflow/tanstack-react-start` and `@passflow/node` 0.2.0 are not on npm yet. Until they are, the Next.js and TanStack Start skills cannot install their package, and the Node API and React + Vite skills type-check only against `@passflow/node` 0.2.0. [SDK-SURFACE.md](SDK-SURFACE.md) lists every package call the skills use and its status.
 
 ## The skills
+
+### Sign-in skills
 
 | Skill | For | Package |
 |---|---|---|
@@ -13,7 +15,7 @@ Agent skills that add Passflow sign-in to an app. A coding agent reads a skill, 
 | `passflow-react-vite` | A React + Vite single-page app that calls an existing Node API on Express, Fastify or Hono | `@passflow/react`, `@passflow/node` |
 | `passflow-tanstack-start` | A TanStack Start app with server-side sign-in | `@passflow/tanstack-react-start` |
 
-Each skill has:
+Each sign-in skill has:
 
 - `SKILL.md`: what it does, preconditions, steps, guardrails, verification and troubleshooting.
 - `assets/`: the exact files to copy into the app.
@@ -26,7 +28,18 @@ A skill adds only `@passflow/*` packages. It never adds another dependency, neve
 
 A skill runs on two paths. On the developer's machine (`npx passflow integrate`, or an agent the developer runs) the agent has a shell: it installs with the package manager and runs `verify.sh` itself. In a Passflow GitHub App run the agent has no shell, only file tools plus `add_passflow_package` (exact versions the service pins), `run_build` and `run_typecheck`. The runner then runs `verify.sh static`; `verify.sh run` needs the issuer and the client secret, so the draft PR asks the developer to run it before merging.
 
-`skills/index.json` holds the detection rules: which stack an app is, its env file and keys, its package manager, and the paths a change may touch. The Passflow CLI and the Passflow GitHub App read it, and they refuse a field they do not know. Each skill carries a byte-identical copy in `scripts/index.json`, which its `verify.sh` reads.
+`skills/index.json` holds the detection rules: which stack an app is, its env file and keys, its package manager, and the paths a change may touch. The Passflow CLI and the Passflow GitHub App read it, and they refuse a field they do not know. Each sign-in skill carries a byte-identical copy in `scripts/index.json`, which its `verify.sh` reads.
+
+### Project admin skills (admin MCP)
+
+| Skill | For |
+|---|---|
+| `passflow-mcp-connect` | Connect an MCP client to a Passflow server's admin MCP, pick the layers, reconnect, disconnect |
+| `passflow-mcp-health` | Read-only: version, settings errors, storage, a review of settings, apps, webhooks and sign-in connections |
+| `passflow-mcp-manage` | Confirmed changes to users, tenants, invites, apps, settings, webhooks and sign-in connections |
+| `passflow-mcp-activity` | Read-only: a user's activity log and the project's usage statistics |
+
+They need Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage, and admin panel 0.40.0 or newer for the connect screen. Each has `SKILL.md` and `references/`, with `references/tools.md`, the server's 20 tools, the same in all four. They hold no code and no `scripts/`. Write layers start off on the connect screen; a destructive or credential action runs only after the person agrees to that exact call.
 
 ## Install
 
@@ -44,6 +57,14 @@ npx skills add usepassflow/skills
 ```
 
 Then ask your agent to add Passflow sign-in. It picks the skill for your stack.
+
+`npx passflow integrate` picks a sign-in skill by the app's stack. It does not install the admin skills. To install only those, use the plugin above, or the `skills` CLI:
+
+```sh
+npx skills add usepassflow/skills --skill 'passflow-mcp-*'
+```
+
+Or copy the four `skills/passflow-mcp-*` folders into `.claude/skills/` (one project) or `~/.claude/skills/` (every project). Then ask your agent to connect to your Passflow server. It starts with `passflow-mcp-connect`.
 
 `npx passflow integrate` records the skill copies it installs in `.passflow-skill.json` and replaces a copy only while it is unchanged. A skill folder you changed is not overwritten: delete it to get the new version.
 
@@ -89,9 +110,11 @@ The skills support npm, pnpm and Yarn 1. They stop on Yarn Berry and Bun.
 
 **Where it is read.** Each skill's checks are at `skills/<name>/scripts/verify.sh`. The script reads its own copy of the file at `skills/<name>/scripts/index.json`, which is byte-identical to `skills/index.json`. `tools/check.sh` fails when a copy differs.
 
+The `passflow-mcp-*` skills are not in `skills/index.json`: no stack picks them, and they have no `scripts/`. `tools/check.sh` refuses any other skill folder that is missing from it, and refuses `index.json` naming a `passflow-mcp-*` skill.
+
 ## Checks
 
-`bash tools/check.sh` runs the repository checks: JSON files parse, the exact fields of `skills/index.json` and its copies, skill frontmatter, `skills/index.json` against the skill folders, shellcheck, identical `scripts/lib.sh` copies, content rules, and `tools/test.sh`, the detection tests against the fixtures in `tools/fixtures/`. CI runs it on every pull request. It needs `jq` and `shellcheck`.
+`bash tools/check.sh` runs the repository checks: JSON files parse, the exact fields of `skills/index.json` and its copies, skill frontmatter, `skills/index.json` against the skill folders, shellcheck, identical `scripts/lib.sh` copies, the `passflow-mcp-*` skills (named so, no `scripts/`, an identical `references/tools.md`), content rules, and `tools/test.sh`, the detection tests against the fixtures in `tools/fixtures/`. CI runs it on every pull request. It needs `jq` and `shellcheck`.
 
 ## Licence
 

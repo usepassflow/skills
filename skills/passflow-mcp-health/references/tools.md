@@ -1,0 +1,301 @@
+# The tools of the Passflow admin MCP
+
+The 20 tools of the Passflow admin MCP server (server v0.141.1). Each action is one admin API route. A client shows each tool with its own prefix, in Claude Code `mcp__passflow__<tool>`.
+
+This file is the same in every `passflow-mcp-*` skill. It holds facts only.
+
+## Arguments
+
+- `action`: what to do. Required when a tool has several actions.
+- `project`: the project id. Needed when the connection holds several projects; `projects_list` names them. A self-hosted server has one project, `default`.
+- Id arguments: each `{name}` in a path is an argument of that name (`user_id`, `tenant_id`, `app_id`, ...). Letters, digits, `_` and `-`, at most 128 characters. `user_id` takes letters and digits only.
+- `query`: an object of query parameters. Only the keys the action lists below.
+- `body`: the admin API's JSON request body, an object or an array. Only on an action marked with a body.
+- `confirm`: `true` confirms a confirmed action. Only on a confirmed action; on any other it is an invalid argument.
+
+The answer is the admin API's JSON, as text and as structured content. An error answer is a tool error carrying the admin API's `error.id`.
+
+## Layers
+
+Each layer is one OAuth scope. `tools/list` shows only the tools of the layers the connection holds; a call to any other tool answers `error.mcp.layer.missing`. A write layer does not include its read layer.
+
+| Scope | Connect screen | Starts | Tools |
+|---|---|---|---|
+| `mcp` | (always granted) | on | `projects_list`, `project_status`, `stats_read`, `user_activity_read` |
+| `users:read` | View users | on | `users_read`, `tenants_read`, `invites_read` |
+| `users:write` | Change users | off | `users_write`, `user_2fa_recovery`, `tenants_write`, `invites_write` |
+| `settings:read` | View settings | on | `apps_read`, `settings_read`, `webhooks_read`, `connections_read` |
+| `settings:write` | Change settings | off | `apps_write`, `settings_write`, `webhooks_write`, `connections_write`, `services_test` |
+
+## Tools
+
+**C**: confirmed (runs only when confirmed). **K**: the answer holds a credential. Body "yes" means the action takes `body`.
+
+### projects_list (mcp)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `list` | the connection itself, no project | | | | |
+
+Answers `{projects: [{id, name}], layers, approved_by, approved_at, client: {id, name}, expires_at}`. `expires_at` is absent for a connection that lasts until disconnected.
+
+### project_status (mcp)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `get` | `GET /version`, `/settings/errors` and `/health`, merged | | | | |
+
+Answers `{project, version, settings_errors, storage}`. A part that fails is reported in its own field; the call fails only when all three fail. It answers while the settings are invalid. It cannot report the storage that holds MCP connections: when that one is down, `/mcp` answers 500 before any tool runs.
+
+### stats_read (mcp)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `dashboard` | `GET /stats` | `period`, `app`, `app_id`, `from`, `to` | | | |
+| `receipts` | `GET /stats/receipts` | `period` | | | |
+
+### user_activity_read (mcp)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `list` | `GET /users/{user_id}/logs` | `skip`, `limit` | | | |
+
+### users_read (users:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `list` | `GET /users` | `search`, `email`, `skip`, `limit` | | | |
+| `search` | `POST /users/search` | | yes | | |
+| `get` | `GET /users/{user_id}` | | | | |
+| `sessions` | `GET /users/{user_id}/sessions` | | | | |
+| `consents` | `GET /users/{user_id}/consents` | | | | |
+| `devices` | `GET /users/{user_id}/active_devices` | | | | |
+| `enrollments` | `GET /users/{user_id}/enrollments` | `type` | | | |
+| `identities` | `GET /users/{user_id}/identities` | | | | |
+| `tenants` | `GET /users/{user_id}/tenant` | | | | |
+| `app_data` | `GET /users/{user_id}/app_data` | | | | |
+| `additional_data` | `GET /users/{user_id}/additional_data` | | | | |
+| `invalidation_status` | `GET /users/{user_id}/invalidation_status` | | | | |
+
+### users_write (users:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `create` | `POST /users` | | yes | C | |
+| `update` | `PUT /users/{user_id}` | | yes | C | |
+| `block` | `PUT /users/{user_id}/block` | | | C | |
+| `unblock` | `PUT /users/{user_id}/unblock` | | | C | |
+| `verify_email` | `PUT /users/{user_id}/verify/email` | | | C | |
+| `verify_phone` | `PUT /users/{user_id}/verify/phone` | | | C | |
+| `set_app_data` | `PUT /users/{user_id}/app_data` | | yes | | |
+| `set_additional_data` | `PUT /users/{user_id}/additional_data` | | yes | | |
+| `add_identity` | `POST /users/{user_id}/identities` | | yes | C | |
+| `reset_password_token` | `POST /token/reset_password` | | yes | C | K |
+| `delete` | `DELETE /users/{user_id}` | | | C | |
+| `revoke_sessions` | `DELETE /users/{user_id}/sessions` | | | C | |
+| `revoke_session` | `DELETE /users/{user_id}/sessions/{session_id}` | | | C | |
+| `invalidate_tokens` | `POST /users/{user_id}/invalidate` | | | C | |
+| `revoke_consent` | `DELETE /users/{user_id}/consents/{app_id}` | | | C | |
+| `detach_device` | `DELETE /users/{user_id}/devices/{device_id}` | | | C | |
+| `disable_enrollment` | `PUT /users/{user_id}/enrollments/{enrollment_id}/disable` | | | C | |
+
+`reset_password_token` sends no email; it answers the token to the caller.
+
+### user_2fa_recovery (users:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `bypass_code` | `POST /users/{user_id}/2fa/recovery/bypass-code` | | yes | C | K |
+| `clear` | `POST /users/{user_id}/2fa/recovery/clear` | | yes | C | |
+| `reset_link` | `POST /users/{user_id}/2fa/recovery/reset-link` | | yes | C | K |
+
+Needs a connection approved after an AAL2 sign-in (the admin passkey). The administrator's recovery budget applies.
+
+### tenants_read (users:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `get` | `GET /tenants/{tenant_id}` | | | | |
+| `roles` | `GET /tenants/{tenant_id}/role` | | | | |
+| `group` | `GET /tenants/{tenant_id}/group/{group_id}` | | | | |
+| `invitations` | `GET /tenants/{tenant_id}/invitations` | `skip`, `limit` | | | |
+
+There is no action that lists all tenants. A user's tenants come from `users_read tenants`.
+
+### tenants_write (users:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `create` | `POST /tenants` | | yes | | |
+| `update` | `PUT /tenants/{tenant_id}` | | yes | C | |
+| `create_role` | `POST /tenants/{tenant_id}/role` | | yes | C | |
+| `update_role` | `PUT /tenants/{tenant_id}/role/{role_id}` | | yes | C | |
+| `create_group` | `POST /tenants/{tenant_id}/group` | | yes | C | |
+| `update_group` | `PUT /tenants/{tenant_id}/group/{group_id}` | | yes | C | |
+| `add_user` | `POST /tenants/{tenant_id}/group/{group_id}/add` | | yes | C | |
+| `change_role` | `POST /tenants/{tenant_id}/group/{group_id}/change` | | yes | C | |
+| `delete` | `DELETE /tenants/{tenant_id}` | | | C | |
+| `delete_role` | `DELETE /tenants/{tenant_id}/role/{role_id}` | | | C | |
+| `delete_group` | `DELETE /tenants/{tenant_id}/group/{group_id}` | | | C | |
+| `remove_user` | `DELETE /tenants/{tenant_id}/user/{user_id}` | | | C | |
+| `remove_roles` | `POST /tenants/{tenant_id}/group/{group_id}/remove_roles` | | yes | C | |
+
+### invites_read (users:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `list` | `GET /invites` | `tenant`, `group`, `skip`, `limit`, `withArchived` | | | |
+| `get` | `GET /invites/{invite_id}` | | | | |
+
+Invite tokens are not shown.
+
+### invites_write (users:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `create` | `POST /invites` | | yes | C | K |
+| `delete` | `DELETE /invites/{invite_id}` | | | C | |
+
+### apps_read (settings:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `list` | `GET /apps` | `search` | | | |
+| `get` | `GET /apps/{app_id}` | | | | |
+| `secret` | `GET /apps/{app_id}/secret` | | | C | K |
+| `m2m_list` | `GET /m2m-apps` | `tenant_id` | | | |
+| `m2m_get` | `GET /m2m-apps/{app_id}` | | | | |
+| `login_style` | `GET /apps/{app_id}/login_style` | | | | |
+| `two_factor_settings` | `GET /apps/{app_id}/2fa-settings` | | | | |
+
+`secret` is the one read that is confirmed: it answers a credential.
+
+### apps_write (settings:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `create` | `POST /apps` | | yes | C | K |
+| `update` | `PUT /apps/{app_id}` | | yes | C | |
+| `m2m_update` | `PUT /m2m-apps/{app_id}` | | yes | C | |
+| `set_login_style` | `PUT /apps/{app_id}/login_style` | | yes | C | |
+| `set_two_factor_settings` | `PUT /apps/{app_id}/2fa-settings` | | yes | C | |
+| `m2m_create` | `POST /m2m-apps` | | yes | C | K |
+| `rotate_secret` | `POST /apps/{app_id}/secret/rotate` | | | C | K |
+| `m2m_rotate_secret` | `POST /m2m-apps/{app_id}/rotate-secret` | | | C | K |
+| `clear_secret` | `DELETE /apps/{app_id}/secrets/{secret_name}` | | | C | |
+| `delete` | `DELETE /apps/{app_id}` | | | C | |
+| `m2m_delete` | `DELETE /m2m-apps/{app_id}` | | | C | |
+
+### settings_read (settings:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `get` | `GET /settings` | | | | |
+| `schema` | `GET /settings/schema` | | | | |
+| `oidc` | `GET /oidc/settings` | | | | |
+| `email_templates` | `GET /email_templates` | `locale`, `app_id` | | | |
+
+`get` answers the settings with secrets masked. While the settings are invalid, everything but `email_templates` still answers.
+
+### settings_write (settings:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `update` | `PUT /settings` | | yes | C | |
+| `update_oidc` | `PUT /oidc/settings` | | yes | C | |
+| `save_email_template` | `POST /email_templates` | | yes | C | |
+| `reset_email_template` | `DELETE /email_templates` | `locale`, `app_id`, `template_type` (required) | | C | |
+
+`update` changes only the top-level sections the body carries; every other section stays as stored.
+
+### webhooks_read (settings:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `list` | `GET /webhooks` | | | | |
+| `get` | `GET /webhooks/{webhook_id}` | | | | |
+| `event_types` | `GET /webhooks/event_types` | | | | |
+| `deliveries` | `GET /webhooks/{webhook_id}/deliveries` | `limit`, `cursor` | | | |
+
+Secrets are not shown.
+
+### webhooks_write (settings:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `create` | `POST /webhooks` | | yes | C | K |
+| `update` | `PUT /webhooks/{webhook_id}` | | yes | C | |
+| `test` | `POST /webhooks/{webhook_id}/test` | | | | |
+| `rotate_secret` | `POST /webhooks/{webhook_id}/rotate_secret` | | | C | K |
+| `delete` | `DELETE /webhooks/{webhook_id}` | | | C | |
+
+### connections_read (settings:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `list` | `GET /connections` | `tenant_id` | | | |
+| `get` | `GET /connections/{connection_id}` | | | | |
+
+Enterprise sign-in connections (OIDC, SAML). Secrets are not shown.
+
+### connections_write (settings:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `create` | `POST /connections` | | yes | C | |
+| `update` | `PUT /connections/{connection_id}` | | yes | C | |
+| `verify` | `POST /connections/{connection_id}/verify` | | | C | |
+| `delete` | `DELETE /connections/{connection_id}` | | | C | |
+
+### services_test (settings:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `email` | `POST /services/test/email` | | yes | | |
+| `sms` | `POST /services/test/sms` | | yes | C | |
+
+`email` sends the welcome template through the project's email service. `sms` sends a real text.
+
+## Credential answers
+
+The 11 actions marked K. The audit records that the answer held a credential, never its value.
+
+| Tool | Action | Field with the credential |
+|---|---|---|
+| `users_write` | `reset_password_token` | `token` |
+| `user_2fa_recovery` | `bypass_code` | `code` |
+| `user_2fa_recovery` | `reset_link` | `link` |
+| `invites_write` | `create` | `link` |
+| `apps_read` | `secret` | `secret` |
+| `apps_write` | `create` | `secret` |
+| `apps_write` | `rotate_secret` | `secret` |
+| `apps_write` | `m2m_create` | `client_secret` |
+| `apps_write` | `m2m_rotate_secret` | `client_secret` |
+| `webhooks_write` | `create` | `secret` |
+| `webhooks_write` | `rotate_secret` | `secret` |
+
+## Confirmation
+
+1. An action marked C runs only when confirmed. The order is: layer, arguments, project, confirmation, then the admin call.
+2. A client on MCP protocol `2026-07-28` or later that declared form elicitation gets one yes-or-no question: "Client "<name>" asks to run <tool> <action> in project "<project>" with these arguments: ...". A `confirm` argument counts for nothing there.
+3. Any other client passes `confirm: true` in the arguments. Once a client that can be asked has called any tool on a connection, that connection confirms only by the question, for good: `confirm: true` then answers `error.mcp.confirmation.question.required`.
+4. One confirmation covers the same tool, action, project and arguments for one minute. Nothing records that it was used: a repeated create makes a second object, and a repeated app or M2M rotate rotates again. A webhook rotate while the previous secret is still valid (24 hours) is refused with `error.api.webhook.rotation_pending`.
+5. Arguments over 64 KB cannot be shown whole, so the action is refused.
+
+## Errors
+
+| Error id | Text | What to do |
+|---|---|---|
+| `error.mcp.layer.missing` | This connection does not have the %s permission. Connect the client again and turn it on. | Reconnect with that layer on. |
+| `error.mcp.confirmation.required` | This action needs a confirmation. Confirm it when the client asks or, if the client cannot ask, call it again with confirm set to true. | Confirm the exact call, then call it again. |
+| `error.mcp.confirmation.question.required` | This connection confirms actions only by asking you in the client, and this client did not offer to ask. Use the client you connected with, or make this change in the admin panel. | Use a client that asks, connect again from this client, or use the admin panel. |
+| `error.mcp.confirmation.too.long` | The arguments of this action are over %d bytes, too long to show for a confirmation. Make this change in the admin panel. | Use the admin panel. |
+| `error.mcp.project.required` | This connection has several projects. Name one in the project argument. | Pass `project`. |
+| `error.mcp.project.not.allowed` | You cannot connect an agent to one of the chosen projects. | Pick other projects on the connect screen. |
+| `error.mcp.project.no.access` | You no longer administer this project, or it no longer exists. | Check `projects_list`; connect again. |
+| `error.mcp.argument.invalid` | The argument %s is invalid. | Fix that argument: an id pattern, a query key the action does not take, `body` on an action without one, or `confirm` on an action that is not confirmed. |
+| `error.mcp.request.invalid` | The connect request is invalid, has expired or was made at another address. Start connecting again from the client. | Start the connect again from the client. |
+| `error.mcp.no.project` | There is no project here you can connect an agent to. | The signed-in admin has no project to connect. |
+| `error.mcp.lifetime.invalid` | Choose how long the connection lasts: 1 hour, 1 day, 7 days, 30 days or until disconnected. | Pick a lifetime on the connect screen. |
+
+While the settings are invalid, only the reads the config-error gate leaves open answer. Every write is refused with the settings error, after its confirmation. Fix the settings in the admin panel.

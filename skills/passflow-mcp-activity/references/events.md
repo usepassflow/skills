@@ -1,0 +1,138 @@
+# Activity log events
+
+What `user_activity_read list` answers and what its events mean. Event names and data keys are those of Passflow server v0.141.1. A newer server may log names that are not here: report those as they are.
+
+## The answer
+
+```json
+{
+  "logs": [
+    {
+      "id": "...",
+      "user_id": "...",
+      "email": "...",
+      "phone": "...",
+      "device_id": "...",
+      "event": "blocked",
+      "data": { "actor_id": "...", "block_reason": "...", "app_id": "...", "remote_addr": "...", "origin": "...", "agent": "...", "request_path": "..." },
+      "created_at": "2026-12-01T10:00:00Z",
+      "source": "mcp"
+    }
+  ],
+  "next_page_skip": "...",
+  "limit": 20,
+  "total": 42,
+  "window_days": 90
+}
+```
+
+- `limit`: 20 by default, at most 50.
+- `next_page_skip`: pass it as `query.skip` to read the next page.
+- `total`: how many entries the user has in the window.
+- `window_days`: how many days back the log reads, from `admin_panel.audit_log_days`. `0` means no bound. The logger's own `retention_days` (90 days by default) deletes older entries anyway.
+- On SQL storage the entries come newest first. Sort by `created_at` before you explain them.
+
+## Sources
+
+`source` is the surface the request came through.
+
+| Source | Meaning |
+|---|---|
+| `user` | The user themselves, or a sign-up before the account had a token. |
+| `admin` | The admin panel. |
+| `management_api` | A management API key. |
+| `mcp` | An admin MCP tool call. |
+| `unknown` | An internal action with no actor, such as a webhook delivery that failed. |
+
+## Data keys
+
+The server adds these to every entry: `app_id` (the app of the request), `remote_addr`, `origin`, `agent` and `request_path`. Secrets are removed before an entry is stored. Other keys depend on the event:
+
+| Key | On | Meaning |
+|---|---|---|
+| `actor_id` | Account events (`created`, `delete`, `blocked`, `unblocked`, `email_change`, `profile_update`, ...) | Who made the change. With `source` `admin`: the admin's user id. `management_api`: the key id, or `management_static_key`. `mcp`: the id of the admin the connection acts for. `user`: the user's own id. |
+| `lifecycle_reason` | Account events | Why, when it was not the actor's choice. `registration_rollback`: the server deleted an account whose sign-up failed after it was created. |
+| `block_reason`, `blocked_by_name`, `blocked_by_id` | `blocked`, `unblocked` | The admin's note and who blocked. |
+| `reason` | Sign-in failures | One of `bad_credentials`, `mfa_failed`, `passkey_failed`, `federated_failed`, `rate_limited`, `expired`, `email_domain_not_allowed`, `other`. |
+| `error`, `failed_event` | Failures | The error, and the event that failed. |
+| `session_id`, `session_app_id` | `session_revoked` | The session that ended, and its app. |
+| `count`, `scope` | `sessions_revoked` | How many sessions ended, and which: `all`, `others`, `app` or `connection` (an identity provider's logout). |
+| `recovery_action`, `email_sent`, `actor_credential`, `risk_signal` | `mfa_recovery` | What the recovery did (`reset_link`, `clear` or `bypass_code`), whether the user was emailed, the credential that authorised it, and `minor` or `high`. |
+| `bypass_code` | A sign-in | The second factor was a bypass code. |
+| `limit`, `retry_after` | `rate_limited` | The limiter's name, and the seconds to wait. |
+| `connection_id` | A sign-in | The enterprise sign-in connection it came through. |
+| `device_id` | Device events | The device. |
+| `endpoint_id`, `delivery_id`, `event_type`, `attempts`, `last_status_code`, `last_error` | `webhook_delivery_failed` | The webhook delivery about this user that will not be sent again. |
+
+`data` can hold an IP address, a user agent and a device id. Quote only the values the person needs.
+
+## Events
+
+### Signed in
+
+`login_success`, `login_or_registration_success`, `passkey_authentication_complete_success`, `federated_callback_success`. A sign-in that created the account in the same flow carries `new_registration: true`. `token_refresh_success`: a session renewed its tokens.
+
+### Sign-in stopped half-way
+
+- `two_factor_required`: the first factor passed and the second is pending. Not a sign-in yet.
+- `email_verification_required`: a password sign-in of an account whose email is not verified got a code step instead of tokens.
+- `login_passwordless_start`: a passwordless sign-in started.
+
+### Sign-in failed
+
+- `login_failure`, `login_or_registration_failure`: read `data.reason` and `data.error`.
+- `passkey_authentication_start_failed`, `passkey_authentication_complete_failed`: a passkey sign-in failed.
+- `federated_login_start_failure`, `federated_callback_failure`: a social or enterprise sign-in failed.
+- `token_refresh_failure`: a session could not renew its tokens.
+- `rate_limited`: a limiter refused the request.
+- `anti_bot_failed`: the anti-bot check failed.
+- `sign_in_hook_denied`: the app's sign-in hook refused the user. `sign_in_hook_failed`: the hook could not be used.
+- `claims_provider_failed`: a module's claims were left out of the tokens. The sign-in itself went on.
+
+### Registration
+
+`registration_success`, `registration_failure`, `passkey_registration_complete_success`. `registration_pending`: a sign-up waits for its email code; no account exists yet. `registration_rollback`: an account was deleted because a step after its creation failed. `tenant_registration_join_success`, `tenant_registration_join_failure`, `tenant_auto_join_success`, `tenant_auto_join_failure`: joining a tenant at sign-up.
+
+### Password
+
+`password_reset`, `password_reset_success`, `password_reset_failure`, `password_change`, `password_change_success`, `password_change_failure`.
+
+### Second factor and devices
+
+- `mfa_enrolled`, `mfa_disabled`: a second factor was added or removed.
+- `mfa_recovery`: an admin, a management key or an MCP client recovered the user's second factor.
+- `mfa_method_divergence`: a challenge switched away from its suggested method.
+- `device_decision`: a sign-in's device skipped the second factor or raised a risk signal.
+- `device_key_enrolled`, `device_trust_reset` (a device key was presented as a copy), `device_trust_revoked` (an admin took the trust away).
+- `push_approval_enrolled`, `push_approval_removed`, `push_approval_approved`, `push_approval_denied`, `push_send_failed`.
+
+### Sessions
+
+`logout`. `session_revoked`: one session ended. `sessions_revoked`: several ended at once (`count`, `scope`).
+
+### The account
+
+`created` (the account exists; with `source` `user` it signed itself up), `profile_update`, `email_change`, `blocked`, `unblocked`, `delete`. Each carries `actor_id`.
+
+### Webhooks
+
+`webhook_delivery_failed`: a webhook delivery about this user failed for good. `source` is `unknown`.
+
+### The MCP's own records
+
+`mcp_tool_call` and `mcp_connection` are logged with no user, so `user_activity_read` never returns them. They reach the server's activity-log destinations and webhooks, and the server writes one log line per call. What a user's log shows is the effect of a call: a user blocked through the MCP has a `blocked` event with `source` `mcp`.
+
+## Why can't X sign in
+
+1. `users_read get`: `blocked`, `email_verified`, `password_reset_required`, `password_change_forced`.
+2. Read the log back to the time of the attempts.
+3. The last `blocked` with no later `unblocked`: blocked. Name `actor_id`, `source` and `block_reason`.
+4. `login_failure`: its `reason`. `bad_credentials`: the password or code was wrong. `rate_limited`: too many attempts; wait. `mfa_failed`: the second factor failed. `expired`: what the sign-in used had expired. `email_domain_not_allowed`: the app's registration policy refused the address.
+5. `two_factor_required` with no sign-in after it: they stop at the second factor.
+6. `email_verification_required`: the code step for an unverified email.
+7. `anti_bot_failed`, `sign_in_hook_denied`: the app's own checks refused them.
+8. No event in that time: their attempts did not reach this server, or they used another account.
+
+## Who changed X
+
+List the account events in time order, each with `created_at`, `event`, `source` and `actor_id`. Do not say who the person behind an `actor_id` is unless the data says so: give the id and let the person look it up.

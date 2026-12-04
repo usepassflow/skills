@@ -1,0 +1,374 @@
+# Recipes: one call per task
+
+Each block names the read before the write, the call, the body, the answer and the read after. (C) marks a confirmed action: ask in chat first, then pass `confirm: true` with exactly the arguments you showed. (K) marks a credential answer: follow `secrets.md`. An action without (C) never takes `confirm`.
+
+Every call also takes `project` when the connection holds several projects. Id arguments (`user_id`, `tenant_id`, `app_id`, ...) are letters, digits, `_` and `-`, at most 128, and always come from an answer. `query` takes only the keys listed for the action in `tools.md`. An action that takes a body and gets none sends `{}`.
+
+Bodies below are the smallest that work. A field you leave out keeps its default on a create and its stored value where an update says so. An app create and a sign-in connection create or update refuse an unknown field; when you are unsure of a field, read the object or `settings_read schema` first.
+
+## Users
+
+Layers: View users and Change users.
+
+### Find a user
+
+- Read with: `users_read list`, query `{"email": "<email>"}` (or `{"search": "<text>"}`, `skip`, `limit`). For other fields, `users_read search` with body `{"user_id"?, "email"?, "phone"?, "name"?}`.
+- Answer: the matching users with their `id`. Use that `id` as `user_id` from here on.
+
+### Create a user
+
+- Read with: `users_read list`, query `{"email": "<email>"}`. If a user already has the address, stop and ask.
+- Call: `users_write create` (C).
+- Body: `{"email": "mcp-test@example.com", "given_name": "Test", "family_name": "User"}`. Other fields: `username`, `phone_number`, `middle_name`, `nickname`, `locale` (a plain language tag such as `en`), `tags`, `external_id`, `connection_id`, `password_reset_required`, `password_change_forced`.
+- Without a password: the user signs in with a passkey or a magic link and cannot sign in with a password until one is set (a reset token, below). This is the default. Prefer it.
+- With a password: `"password": "..."` must meet the password policy. The password is then in the call you show and in the client's question. Add it only when the person gives it and wants it set, and say it will appear there. `password_reset_required: true` refuses password sign-in until the user resets it.
+- Imported hash: `"password_hash"` with `"password_hash_scheme"`, instead of `password`, never both.
+- Answer: the user, with `id`.
+- Check after: `users_read get`, `user_id` from the answer.
+
+### Change a profile
+
+- Read with: `users_read get`.
+- Call: `users_write update` (C).
+- Body: only the fields to change, such as `{"given_name": "Ann"}`. Fields: `username`, `email`, `given_name`, `family_name`, `middle_name`, `nickname`, `preferred_username`, `phone_number`, `password`, `password_reset_required`, `password_change_forced`, `connection_id`, `blocked`, `blocked_details`.
+- Check after: `users_read get`.
+
+### Mark an email or phone verified
+
+- Read with: `users_read get`.
+- Call: `users_write verify_email` or `verify_phone` (C), `user_id`. No body.
+- Check after: `users_read get`.
+
+### Block or unblock
+
+- Read with: `users_read get`. Say whether the user is blocked now.
+- Call: `users_write block` or `unblock` (C), `user_id`. The MCP action takes no body; the reason is recorded as "Blocked by admin".
+- With a reason: `users_write update` (C), body `{"blocked": true, "blocked_details": {"reason": "<reason>"}}`.
+- A block also ends the user's sessions and tokens. An unblock does not bring them back.
+- Check after: `users_read get`; `user_activity_read list` shows `blocked` or `unblocked` with `source: "mcp"`.
+
+### Delete a user
+
+- Read with: `users_read get`. Show the email and id.
+- Call: `users_write delete` (C), `user_id`.
+- Say first: the user's sessions end, and the user, their enrollments, trusted devices and tokens are gone. It cannot be undone.
+- Check after: `users_read get` answers not found.
+
+### End all sessions
+
+- Read with: `users_read sessions`.
+- Call: `users_write revoke_sessions` (C), `user_id`. It ends every session and every token and grant issued up to now.
+- Answer: `{"revoked", "tokens_valid_after"}`.
+- Check after: `users_read sessions` is empty.
+
+### End one session
+
+- Read with: `users_read sessions`. Take the session's `id` from `sessions`. A session that has ended answers 404.
+- Call: `users_write revoke_session` (C), `user_id`, `session_id`.
+- Check after: `users_read sessions`.
+
+### Invalidate all tokens
+
+- Read with: `users_read invalidation_status`.
+- Call: `users_write invalidate_tokens` (C), `user_id`. No body.
+- Check after: `users_read invalidation_status`.
+
+### Revoke a consent
+
+- Read with: `users_read consents`. Take its `app_id`.
+- Call: `users_write revoke_consent` (C), `user_id`, `app_id`.
+- Check after: `users_read consents`.
+
+### Detach a device
+
+- Read with: `users_read devices`. Take the device's `id`.
+- Call: `users_write detach_device` (C), `user_id`, `device_id`.
+- Check after: `users_read devices`.
+
+### Disable an enrollment
+
+- Read with: `users_read enrollments` (query `type` to narrow). Take the enrollment's id.
+- Call: `users_write disable_enrollment` (C), `user_id`, `enrollment_id`.
+- Check after: `users_read enrollments`.
+
+### Set app data or additional data
+
+- Read with: `users_read app_data` or `additional_data`.
+- Call: `users_write set_app_data` or `set_additional_data`. Not confirmed: no `confirm`. Still show the call and wait for a yes.
+- Body: the whole list, as read, with your change. It replaces the stored list.
+  - App data: `[{"app_id": "<app id>", "data": {"plan": "pro"}}]`.
+  - Additional data: `[{"bucket_name": "<name>", "bucket_data": {"key": "value"}}]`.
+- Check after: the same read.
+
+### Add an identity
+
+- Read with: `users_read identities`.
+- Call: `users_write add_identity` (C), `user_id`.
+- Body: the whole list of identities, as read (each keeps its `id`), plus the new one without an `id`: `{"federated_type": "<type>", "external_id": "<id at the provider>"}`. It replaces the stored list: an identity you leave out is unlinked.
+- 409: the list changed since you read it, or the identity is linked to another user. Read again.
+- Check after: `users_read identities`.
+
+### Issue a password reset token (K)
+
+- Read with: `users_read list`, query `{"email": "<email>"}`. An unknown email answers ok with no token, so check the user exists first.
+- Call: `users_write reset_password_token` (C, K).
+- Body: `{"email": "<email>", "app_id": "<app id>"}`. `app_id` is the app the reset is finished on; without it the token names no app.
+- Answer: `{"status": "ok", "token": "..."}`. No email is sent. The `token` goes where the person said (`secrets.md`).
+- Check after: nothing to read; `user_activity_read list` shows the reset once it is used.
+
+## Second-factor recovery
+
+Layer: Change users, on a connection approved after a passkey sign-in. The server needs a user activity log. The administrator's recovery budget applies.
+
+### Bypass code (K)
+
+- Read with: `users_read get` and `users_read enrollments`.
+- Call: `user_2fa_recovery bypass_code` (C, K), `user_id`. Body `{}` or none.
+- Answer: `{"code", "expires_at", "email_sent"}`. The `code` lets the user past their second factor once, until `expires_at`.
+
+### Clear second factors
+
+- Read with: `users_read enrollments`.
+- Call: `user_2fa_recovery clear` (C), `user_id`. Body `{}` or none.
+- Say first: it removes the user's authenticator app and recovery codes. Passkeys stay.
+- Answer: `{"email_sent"}`. Check after: `users_read enrollments`.
+
+### Reset link (K)
+
+- Read with: `apps_read get` for the app, which must have two-factor on.
+- Call: `user_2fa_recovery reset_link` (C, K), `user_id`.
+- Body: `{"app_id": "<app id>"}`.
+- Answer: `{"link", "token_id", "expires_at", "email_sent"}`. The link lets the user replace their authenticator app. When `email_sent` is true the user already has it by email; do not send it again.
+
+## Tenants, roles and groups
+
+Layers: View users and Change users. There is no tenant list action: find a tenant id with `users_read tenants` for a member, or in `invites_read list`.
+
+### Create a tenant
+
+- Read with: ask the person for the name; check a member's `users_read tenants` if a tenant with that name might exist.
+- Call: `tenants_write create`. Not confirmed: no `confirm`. Still show the call and wait for a yes.
+- Body: `{"name": "Acme"}`, optional `"logo"`.
+- Check after: `tenants_read get` with the new id.
+
+### Change a tenant
+
+- Read with: `tenants_read get`.
+- Call: `tenants_write update` (C), `tenant_id`.
+- Body: `{"name": "Acme Ltd"}`. `logo` changes when sent non-empty. Domain policy: `"domains": ["acme.com"]` and `"auto_join": true`; a left-out field keeps its stored value, `"domains": []` clears the list.
+- Check after: `tenants_read get`.
+
+### Roles
+
+- Read with: `tenants_read roles`.
+- Create: `tenants_write create_role` (C), `tenant_id`, body `{"name": "editor"}`.
+- Rename: `tenants_write update_role` (C), `tenant_id`, `role_id`, body `{"name": "author"}`.
+- Delete: `tenants_write delete_role` (C), `tenant_id`, `role_id`.
+- Check after: `tenants_read roles`.
+
+### Groups
+
+- Read with: `tenants_read get` (it lists the groups), then `tenants_read group`.
+- Create: `tenants_write create_group` (C), `tenant_id`, body `{"name": "Support"}`; `"no_owner": true` does not add the caller as the group's owner. Through the MCP the caller is the admin identity, not the person.
+- Rename: `tenants_write update_group` (C), `tenant_id`, `group_id`, body `{"name": "Help desk"}`.
+- Delete: `tenants_write delete_group` (C), `tenant_id`, `group_id`.
+- Check after: `tenants_read group` or `tenants_read get`.
+
+### Members
+
+- Read with: `tenants_read group`, and `users_read tenants` for the user.
+- Add to a group: `tenants_write add_user` (C), `tenant_id`, `group_id`, body `{"user_id": "<id>", "role": "<role name>"}`.
+- Set a member's roles: `tenants_write change_role` (C), `tenant_id`, `group_id`, body `{"user_id": "<id>", "roles": ["<role>", ...]}`. The list replaces the member's roles in that group.
+- Remove some roles: `tenants_write remove_roles` (C), `tenant_id`, `group_id`, body `{"user_id": "<id>", "roles": ["<role>"]}`.
+- Remove from the tenant: `tenants_write remove_user` (C), `tenant_id`, `user_id`.
+- Check after: `users_read tenants` for the user.
+
+### Delete a tenant
+
+- Read with: `tenants_read get`. Show its name, groups and members.
+- Call: `tenants_write delete` (C), `tenant_id`.
+
+## Invites
+
+Layers: View users and Change users.
+
+### Create an invite (K)
+
+- Read with: `apps_read get` for the app that accepts the invite (needs View settings; or ask the person for the app id), and `invites_read list` to see whether the person was invited already.
+- Call: `invites_write create` (C, K).
+- Body: `{"app_id": "<app id>", "email": "ann@example.com", "send_to_email": true}`. Optional: `tenant`, `group`, `role`, `callback` (must be a redirect URL of the app), `external_id`, `data`.
+- `send_to_email: true` emails the link to the invitee. Prefer it: then the link need not go anywhere else. If the email fails, the invite still exists: read `invites_read list` before you try again.
+- Answer: `{"invitation", "link"}`. The `link` is the credential (`secrets.md`).
+- Check after: `invites_read get` with the invitation's id. `invites_read` never shows the token.
+
+### Delete an invite
+
+- Read with: `invites_read list` or `get`.
+- Call: `invites_write delete` (C), `invite_id`. The invite is archived and its link stops working.
+- Check after: `invites_read list` with query `{"withArchived": true}`.
+
+## Apps
+
+Layers: View settings and Change settings.
+
+### Create an app (K)
+
+- Read with: `apps_read list`, query `{"search": "<name>"}`, to avoid a second app of the same name.
+- Call: `apps_write create` (C, K).
+- Body: `{"name": "Web shop", "type": "web", "redirect_urls": ["https://shop.example.com/callback"], "origins": ["https://shop.example.com"]}`. `type` is `web`, `spa`, `bff`, `android`, `ios`, `desktop` or `cli`; never `m2m` (use `m2m_create`). Every left-out field keeps its default. The body is decoded strictly: an unknown field is refused.
+- Answer: the app with `id` and `secret` (`secrets.md`).
+- Check after: `apps_read get`. It shows no secret.
+
+### Change an app
+
+- Read with: `apps_read get`.
+- Call: `apps_write update` (C), `app_id`.
+- Body: `name` (always; the current one when it does not change) and each top-level member to change, such as `{"name": "Web shop", "redirect_urls": ["https://shop.example.com/callback", "https://shop.example.com/cb2"]}`. A member you send replaces the stored one whole: for a list or a block, send the whole new value. Members you leave out stay. `secret` is ignored.
+- Check after: `apps_read get`.
+
+### Login style, 2FA settings
+
+- Read with: `apps_read login_style` or `apps_read two_factor_settings`.
+- Call: `apps_write set_login_style` or `set_two_factor_settings` (C), `app_id`.
+- Body: the object as read, with your change.
+- Check after: the same read.
+
+### Read an existing app's secret (K)
+
+- Prefer the admin panel: Apps, the app, its client secret. Then the person sees it and you never hold it.
+- Call: `apps_read secret` (C, K), `app_id`. Answer `{"id", "secret"}`. 409 for an M2M app, 404 for a public client.
+
+### Rotate an app's secret (K)
+
+- Read with: `apps_read get`.
+- Call: `apps_write rotate_secret` (C, K), `app_id`. No body.
+- Say first: the old secret stops working at once, for token requests and as the app's request-signing key. Every server that uses it fails until it has the new one.
+- Answer: `{"id", "secret"}` (`secrets.md`).
+
+### Clear a stored write-only secret
+
+- Read with: `apps_read get`.
+- Call: `apps_write clear_secret` (C), `app_id`, `secret_name`: one of `debug_otp_code_for_registration`, `fcm_server_key`, `webpush_vapid_private_key`, `anti_bot_secret`, `sign_in_hook_secret`.
+- Clearing `webpush_vapid_private_key` on an app with push on makes a new key pair, which voids existing push subscriptions. Say so.
+
+### Delete an app
+
+- Read with: `apps_read get`. Show its name, type and id.
+- Call: `apps_write delete` (C), `app_id`.
+- Say first: its client id stops working and nobody can sign in to it. It cannot be undone.
+
+## M2M apps
+
+Layers: View settings and Change settings.
+
+### Create (K)
+
+- Read with: `apps_read m2m_list`.
+- Call: `apps_write m2m_create` (C, K).
+- Body: `{"name": "Billing worker", "allowed_scopes": ["..."], "allowed_audiences": ["..."]}`. Optional: `description`, `tenant_id`, `token_lifetime`, `rate_limit`.
+- Answer: `{"app", "client_secret"}`. The secret is shown only here (`secrets.md`).
+
+### Change
+
+- Read with: `apps_read m2m_get`.
+- Call: `apps_write m2m_update` (C), `app_id`. Body: only what changes, from `name`, `description`, `active`, `allowed_scopes`, `allowed_audiences`, `token_lifetime`, `rate_limit`. A list you send replaces the stored list.
+
+### Rotate the secret (K)
+
+- Call: `apps_write m2m_rotate_secret` (C, K), `app_id`. No body.
+- Answer: `{"client_id", "client_secret"}`. The old secret stops working.
+
+### Delete
+
+- Call: `apps_write m2m_delete` (C), `app_id`.
+
+## Settings
+
+Layers: View settings and Change settings.
+
+### Change a settings section
+
+- Read with: `settings_read get`. Secret values come masked.
+- Call: `settings_write update` (C).
+- Body: only the top-level sections you change, each one whole, as read, with your change. A masked value echoed exactly keeps the stored secret; a plain value replaces it; `""` clears it. Sections you leave out stay as stored.
+- Never send a section you did not read in this session. Never copy a masked value into the chat; name the field.
+- Check after: `settings_read get`, and `project_status` shows no `settings_errors`.
+
+### Change the OIDC settings
+
+- Read with: `settings_read oidc`.
+- Call: `settings_write update_oidc` (C). Body: the whole `oidc` section, as read, with your change.
+- Check after: `settings_read oidc`.
+
+### Save or reset an email template
+
+- Read with: `settings_read email_templates`, query `locale`, `app_id` as needed.
+- Save: `settings_write save_email_template` (C), body `{"header": {"template_type": "<type>", "subject": "...", ...}, "body": "...", "locale": "en", "app_id": "<app id or empty>"}`. Start from the template as read.
+- Reset to the default: `settings_write reset_email_template` (C), query `{"template_type": "<type>", "locale": "en", "app_id": "<app id>"}`. `template_type` is required.
+- Check after: `settings_read email_templates`.
+
+## Webhooks
+
+Layers: View settings and Change settings.
+
+### Create (K)
+
+- Read with: `webhooks_read event_types` (event names, and `delivery_available`) and `webhooks_read list` (no second endpoint for the same URL).
+- Call: `webhooks_write create` (C, K).
+- Body: `{"name": "mcp test", "url": "https://example.com/passflow-hook", "encryption": "off", "apps": ["*"], "events": ["user.created", "user.blocked", "user.unblocked"]}`. `apps` and `events` are each `["*"]` or a list of app ids and event names from `event_types`. `encryption` is `"off"` or `"jwe"` with a public `encryption_key`. `enabled` is true when left out. Never send `secret`.
+- Answer: the endpoint with `secret`, shown once (`secrets.md`).
+- Check after: `webhooks_read get`. It shows `secret_set: true`, never the value.
+
+### Change
+
+- Read with: `webhooks_read get`.
+- Call: `webhooks_write update` (C), `webhook_id`. Body: the whole endpoint settings (`name`, `url`, `encryption`, `encryption_key`, `apps`, `events`, optional `enabled`), as read, with your change. Left-out `enabled` keeps the stored value. The secret stays.
+
+### Send a test event
+
+- Call: `webhooks_write test`, `webhook_id`. Not confirmed: no `confirm`. It sends a real `webhook.test` request to the receiver now, enabled or not. Say so and wait for a yes.
+- Answer: the finished delivery, whether the receiver took it or not. 429: too many sends at once; wait.
+- Check after: `webhooks_read deliveries`.
+
+### Rotate the secret (K)
+
+- Call: `webhooks_write rotate_secret` (C, K), `webhook_id`. No body.
+- The old secret also signs for 24 hours (`previous_secret_expires_at`), so the receiver can switch over. A second rotate within that time is refused.
+- Answer: the endpoint with the new `secret` (`secrets.md`).
+
+### Delete
+
+- Call: `webhooks_write delete` (C), `webhook_id`. Its pending deliveries are not sent.
+
+## Sign-in connections (OIDC, SAML)
+
+Layers: View settings and Change settings.
+
+### Create
+
+- Read with: `connections_read list` (query `tenant_id` to narrow).
+- Call: `connections_write create` (C).
+- Body: the connection's settings: `name`, `display_name`, `protocol`, `provider`, `tenant_id`, `app_ids`, `domains`, and the protocol's block (`upstream_oidc` or `saml`). The body is decoded strictly. `jit.enabled` is true when left out, so first sign-ins create users; send `"jit": {"enabled": false}` when the person does not want that.
+- Answer (201): the connection as a draft, with `callback_url` (and for SAML `sp_entity_id`, `saml_metadata_url`) to register at the identity provider.
+
+### Change
+
+- Read with: `connections_read get`.
+- Call: `connections_write update` (C), `connection_id`. Body: the whole settings, as read, with your change. It replaces the stored settings; a secret left out keeps the stored one. `callback_url`, `sp_entity_id`, `saml_metadata_url`, `saml_logout_url` and `tenant_name` are read-only and ignored.
+
+### Verify
+
+- Call: `connections_write verify` (C), `connection_id`. Answer: each check, passed or not.
+
+### Delete
+
+- Read with: `connections_read get`, and `apps_read list` for apps whose `sign_in_connection_id` is this one.
+- Call: `connections_write delete` (C), `connection_id`. 409 names the apps that still use it. Users linked through it stay.
+
+## Test email and SMS
+
+Layer: Change settings.
+
+- Email: `services_test email`, body `{"to": "<address>"}`. Not confirmed: no `confirm`. It sends the welcome template to that address through the project's email service.
+- SMS: `services_test sms` (C), body `{"to": "<phone>", "message": "<text>"}`. It sends a real text.
+- Use an address or number the person gave for this test. Say that it sends real traffic, and wait for a yes.

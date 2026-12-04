@@ -361,12 +361,14 @@ expect_line leak-nextjs "REQ-26 nextjs: import through a helper in lib/" 'uses t
 expect_line clean-nextjs "REQ-26 nextjs: unrelated passflow modules pass" '^PASS guardrails'
 
 echo "# Repo structure"
-# REQ-13: every skills/<name>/scripts/index.json is byte-identical to skills/index.json.
+# REQ-13: every skill named in skills/index.json has a scripts/index.json byte-identical to skills/index.json.
+# The passflow-mcp-* skills are not in skills/index.json and have no scripts/.
 found=0
 for d in "$ROOT"/skills/*/; do
   [ -d "$d" ] || continue
-  found=1
   name=$(basename "$d")
+  case "$name" in passflow-mcp-*) continue ;; esac
+  found=1
   copy="$d/scripts/index.json"
   if [ ! -f "$copy" ]; then
     fail "REQ-13 $name/scripts/index.json exists" "missing"
