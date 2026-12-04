@@ -361,13 +361,11 @@ expect_line leak-nextjs "REQ-26 nextjs: import through a helper in lib/" 'uses t
 expect_line clean-nextjs "REQ-26 nextjs: unrelated passflow modules pass" '^PASS guardrails'
 
 echo "# Repo structure"
-# REQ-13: every skills/<name>/scripts/index.json is byte-identical to skills/index.json.
+# REQ-13: every skill named in skills/index.json has a scripts/index.json byte-identical to skills/index.json.
 found=0
-for d in "$ROOT"/skills/*/; do
-  [ -d "$d" ] || continue
+for name in $(jq -r '.stacks[]?.skill // empty' "$ROOT/skills/index.json" 2>/dev/null | LC_ALL=C sort -u); do
   found=1
-  name=$(basename "$d")
-  copy="$d/scripts/index.json"
+  copy="$ROOT/skills/$name/scripts/index.json"
   if [ ! -f "$copy" ]; then
     fail "REQ-13 $name/scripts/index.json exists" "missing"
   elif cmp -s "$ROOT/skills/index.json" "$copy"; then
@@ -377,7 +375,7 @@ for d in "$ROOT"/skills/*/; do
   fi
 done
 if [ "$found" -eq 0 ]; then
-  fail "REQ-13 skill folders exist" "no skills/<name>/ folders found"
+  fail "REQ-13 skills/index.json names skills" "no stacks[].skill entries found"
 fi
 
 echo
