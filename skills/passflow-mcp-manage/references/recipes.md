@@ -21,7 +21,7 @@ Layers: View users and Change users.
 - Call: `users_write create` (C).
 - Body: `{"email": "mcp-test@example.com", "given_name": "Test", "family_name": "User"}`. Other fields: `username`, `phone_number`, `middle_name`, `nickname`, `locale` (a plain language tag such as `en`), `tags`, `external_id`, `connection_id`, `password_reset_required`, `password_change_forced`.
 - Without a password: the user signs in with a passkey or a magic link and cannot sign in with a password until one is set (a reset token, below). This is the default. Prefer it.
-- With a password: `"password": "..."` must meet the password policy. The password is then in the call you show and in the client's question. Add it only when the person gives it and wants it set, and say it will appear there. `password_reset_required: true` refuses password sign-in until the user resets it.
+- With a password: `"password": "..."` must meet the password policy. Add it only when the person gives it and wants it set. When you show the call, name the field and leave the value out ("`password`: the value you gave, not shown"), as in step 3 of `SKILL.md`. The value still travels in the call, and a client may show the call and its question on screen: if nobody should see it, the person sets it in the admin panel, or you create the user without one and send a reset token. `password_reset_required: true` refuses password sign-in until the user resets it.
 - Imported hash: `"password_hash"` with `"password_hash_scheme"`, instead of `password`, never both.
 - Answer: the user, with `id`.
 - Check after: `users_read get`, `user_id` from the answer.
@@ -31,6 +31,7 @@ Layers: View users and Change users.
 - Read with: `users_read get`.
 - Call: `users_write update` (C).
 - Body: only the fields to change, such as `{"given_name": "Ann"}`. Fields: `username`, `email`, `given_name`, `family_name`, `middle_name`, `nickname`, `preferred_username`, `phone_number`, `password`, `password_reset_required`, `password_change_forced`, `connection_id`, `blocked`, `blocked_details`.
+- A new `password`: name the field and leave the value out when you show the call (step 3 of `SKILL.md`); if nobody should see it, the person sets it in the admin panel.
 - Check after: `users_read get`.
 
 ### Mark an email or phone verified

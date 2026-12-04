@@ -34,7 +34,7 @@ The person asked for the value without saying where: ask. Do not pick the chat b
 ## Writing it
 
 - Write the value with a file tool, or into the secret manager with the command the person gave. Never echo it in a shell command that prints it, and never `cat` the file afterwards.
-- Make the file owner-only before the value goes in: create it empty with `(umask 077; touch <path>)`, or `chmod 600 <path>` on an existing file, then write. Without a shell you cannot set this: say so before the call, and ask the person to run `chmod 600 <path>` or pick their secret manager.
+- Make the file owner-only before the value goes in. A new file: create its folder and the empty file owner-only, `(umask 077; mkdir -p ~/.config/passflow && touch <path>)`. An existing file: `chmod 600 <path>`. Then write. Without a shell you cannot do this: say so before the call, and ask the person to create the file owner-only first (the same command, in their terminal), or to use their secret manager.
 - An env file: write `NAME=value` on its own line. Keep the other lines. Do not write a variable the person did not name.
 - Never put the value in a commit, a log line, a code comment, a test, a README, or a file git tracks.
 - The value reaches you in the tool answer, and your file write carries it. A client may show tool calls and answers on screen. If the person wants nobody to see the value, say so before the call: the admin panel is then the better place (Apps, the app, its client secret), or a person at the receiving end.
