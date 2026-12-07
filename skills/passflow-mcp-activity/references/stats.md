@@ -37,7 +37,7 @@ Each point is `{Bucket, Count}`, with capital letters as the server sends them. 
 | Series | Counts |
 |---|---|
 | `auth_sessions` | Sign-ins: each completed sign-in once. |
-| `active_users` | Distinct users who did something while signed in (a sign-in, a token refresh, a password change, a profile or app data change) in each slot. The sign-in that created an account does not count; the user counts from their next one. The admin panel's own user never counts. |
+| `active_users` | Distinct users who did something while signed in (a sign-in, a token refresh, a step-up, a password change, a profile or app data change) in each slot. The sign-in that created an account does not count; the user counts from their next one. The admin panel's own user never counts. |
 | `token_refreshes` | Sessions that renewed their tokens. |
 | `registrations` | New accounts. |
 | `api_calls` | Requests, per route group: `auth`, `user`, `admin`, `public`. |
