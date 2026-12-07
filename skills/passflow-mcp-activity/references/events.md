@@ -1,6 +1,6 @@
 # Activity log events
 
-What `user_activity_read list` answers and what its events mean. Event names and data keys are those of Passflow server v0.141.1. A newer server may log names that are not here: report those as they are.
+What `user_activity_read list` answers and what its events mean. Event names and data keys are those of Passflow server v0.141.1; those added in v0.167.0 say so. A newer server may log names that are not here: report those as they are.
 
 ## The answer
 
@@ -55,10 +55,12 @@ The server adds these to every entry: `app_id` (the app of the request), `remote
 | `block_reason`, `blocked_by_name`, `blocked_by_id` | `blocked`, `unblocked` | The admin's note and who blocked. |
 | `reason` | Sign-in failures | One of `bad_credentials`, `mfa_failed`, `passkey_failed`, `federated_failed`, `rate_limited`, `expired`, `email_domain_not_allowed`, `other`. |
 | `error`, `failed_event` | Failures | The error, and the event that failed. |
-| `session_id`, `session_app_id` | `session_revoked` | The session that ended, and its app. |
+| `session_id`, `session_app_id` | `session_revoked`; `session_id` also on `step_up_success` | The session that ended or stepped up, and its app. |
 | `count`, `scope` | `sessions_revoked` | How many sessions ended, and which: `all`, `others`, `app` or `connection` (an identity provider's logout). |
 | `recovery_action`, `email_sent`, `actor_credential`, `risk_signal` | `mfa_recovery` | What the recovery did (`reset_link`, `clear` or `bypass_code`), whether the user was emailed, the credential that authorised it, and `minor` or `high`. |
 | `bypass_code` | A sign-in | The second factor was a bypass code. |
+| `acr` | A sign-in, `token_refresh_success` and `step_up_success`, from v0.167.0 | The sign-in level, `"0"` to `"3"` (NIST AAL: `"1"` one factor, `"2"` two factors or a user-verified passkey, `"3"` a device-bound key). Of the tokens issued, or of the session after a step-up. Older entries have none. |
+| `amr` | The same | An array of the methods proved: IANA codes (`pwd`, `otp`, `sms`, `mfa`, `hwk`, `swk`, `pop`, `user`, `mca`, `rba`, ...) and Passflow's own `psk` (a passkey), `email` (proof over email) and `fed` (a social or enterprise sign-in). |
 | `limit`, `retry_after` | `rate_limited` | The limiter's name, and the seconds to wait. |
 | `connection_id` | A sign-in | The enterprise sign-in connection it came through. |
 | `device_id` | Device events | The device. |
@@ -70,7 +72,11 @@ The server adds these to every entry: `app_id` (the app of the request), `remote
 
 ### Signed in
 
-`login_success`, `login_or_registration_success`, `passkey_authentication_complete_success`, `federated_callback_success`. A sign-in that created the account in the same flow carries `new_registration: true`. `token_refresh_success`: a session renewed its tokens.
+`login_success`, `login_or_registration_success`, `passkey_authentication_complete_success`, `federated_callback_success`. A sign-in that created the account in the same flow carries `new_registration: true`. From v0.167.0 each carries `acr` and `amr`. `token_refresh_success`: a session renewed its tokens; from v0.167.0 it carries `acr` and `amr` too.
+
+### Stepped up
+
+`step_up_success` (v0.167.0): a signed-in session proved another factor and its level went up. `acr` and `amr` are the session's whole level after the step-up, `session_id` the session. Not a sign-in, but it marks the user active.
 
 ### Sign-in stopped half-way
 
@@ -121,6 +127,10 @@ The server adds these to every entry: `app_id` (the app of the request), `remote
 ### The MCP's own records
 
 `mcp_tool_call` and `mcp_connection` are logged with no user, so `user_activity_read` never returns them. They reach the server's activity-log destinations and webhooks, and the server writes one log line per call. What a user's log shows is the effect of a call: a user blocked through the MCP has a `blocked` event with `source` `mcp`.
+
+## Session levels
+
+From v0.167.0 `users_read sessions` answers, per session, `acr` and `amr`: the session's level and methods now, its sign-in raised by every step-up still fresh. `base_acr` is the level the sign-in itself reached. `acr` above `base_acr`: a step-up raised it. All three are absent when the session's app could not be read.
 
 ## Why can't X sign in
 
