@@ -385,7 +385,7 @@ The origin is scheme and host only, plus a port if there is one: no path, no tra
 
 - Read with: `settings_read get`, and look at `federated_credentials.google`. `key` not empty: it is the Google client of every app on the server; ask before you replace it. `redirect_uri` not empty: tell the person its value, because Passflow sends that callback to Google instead.
 - Call: `settings_write update` (C).
-- Body: the whole `federated_credentials` section as read, with google `key` set to the client ID and `secret` to the client secret. Other masked values echoed exactly. When you show the call, name `secret` and leave the value out (step 3 of `SKILL.md`).
+- Body: the whole `federated_credentials` section as read, with google `key` set to the client ID and `secret` to the client secret. The section replaces the stored one whole: a body with only `google` deletes every other provider. Other masked values echoed exactly. Google's `managed` must not be `true` (the hosted "Passflow shared app" switch): with it, the save drops your key and secret. When you show the call, name `secret` and leave the value out (step 3 of `SKILL.md`).
 - Say first: the save restarts the server, and nobody else should change the settings meanwhile.
 - Check after: `settings_read get` shows `key`, and `secret` masked.
 
