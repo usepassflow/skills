@@ -366,6 +366,44 @@ Layers: View settings and Change settings.
 - Read with: `connections_read get`, and `apps_read list` for apps whose `sign_in_connection_id` is this one.
 - Call: `connections_write delete` (C), `connection_id`. 409 names the apps that still use it. Users linked through it stay.
 
+## Sign in with Google
+
+Layers: View settings and Change settings. Docs: https://docs.usepassflow.com/guides/authentication/social-login/google.
+
+### The Google OAuth client
+
+Google has no API to create or edit OAuth clients. The person makes the client in the Google Cloud console (APIs & Services > Credentials > Create credentials > OAuth client ID > Web application) and enters both values. `<passflow host>` is the project's Passflow address: on a hosted project, the address on the project card, the same as the issuer the app uses. Once a custom domain is live (the dialog says "The project runs on its domain"), both entries use the custom domain. The client needs a configured OAuth consent screen (Google Auth Platform); while it is in testing, only listed test users can sign in.
+
+| Google field | Value | Passflow address | Custom domain |
+|---|---|---|---|
+| Authorized JavaScript origins | `https://<passflow host>` | `https://acme-x1y2.passflow.cloud` | `https://auth.acme.com` |
+| Authorized redirect URIs | `https://<passflow host>/callback/federated/google` | `https://acme-x1y2.passflow.cloud/callback/federated/google` | `https://auth.acme.com/callback/federated/google` |
+
+The origin is scheme and host only, plus a port if there is one: no path, no trailing slash. Google shows the client secret once, and may take 5 minutes to a few hours to apply a new client.
+
+### Save the client ID and secret
+
+- Read with: `settings_read get`, and look at `federated_credentials.google`. `key` not empty: it is the Google client of every app on the server; ask before you replace it. `redirect_uri` not empty: tell the person its value, because Passflow sends that callback to Google instead.
+- Call: `settings_write update` (C).
+- Body: the whole `federated_credentials` section as read, with google `key` set to the client ID and `secret` to the client secret. The section replaces the stored one whole: a body with only `google` deletes every other provider. Other masked values echoed exactly. Google's `managed` must not be `true` (the hosted "Passflow shared app" switch): with it, the save drops your key and secret. When you show the call, name `secret` and leave the value out (step 3 of `SKILL.md`).
+- Say first: the save restarts the server, and nobody else should change the settings meanwhile.
+- Check after: `settings_read get` shows `key`, and `secret` masked.
+
+### Turn Google on for the app
+
+- Read with: `apps_read list` to find the app, then `apps_read get`. If `auth_strategies` already holds `{"type": "fim", "strategy": {"fim_type": "google"}}`, leave it as read: no call is needed.
+- Call: `apps_write update` (C), `app_id`.
+- Body: `name` and the whole `auth_strategies` list as read, plus `{"type": "fim", "strategy": {"fim_type": "google"}}`.
+- Check after: `apps_read get`.
+
+### Check
+
+The person signs in with Google themselves. `origin_mismatch`: the JavaScript origin is missing; the account picker on the hosted login fails while the redirect sign-in still works. `redirect_uri_mismatch`: the redirect URI is missing, or Google has not applied the client yet.
+
+### Admin panel instead
+
+Use it when nobody should see the secret in a tool call. Federated logins > switch Google on > open it > Key = client ID, Secret = client secret; leave Other and Redirect URI empty > Apply and restart server. On a hosted project, leave the "Passflow shared app" switch off. Then Applications > the app > Auth strategies > Federated on > tick Google > Apply changes.
+
 ## Test email and SMS
 
 Layer: Change settings.

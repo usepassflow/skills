@@ -1,6 +1,6 @@
 ---
 name: passflow-mcp-manage
-description: Changes a Passflow project through the Passflow admin MCP, one confirmed call at a time - users, tenants, roles and groups, invites, apps and M2M apps, settings, email templates, webhooks and enterprise sign-in connections (OIDC, SAML). Use when asked to create, update, block, unblock or delete a user, end a user's sessions, issue a password reset token, recover a lost second factor, invite someone, create an app or rotate its secret, change a setting, or add, test or rotate a webhook. Reads the object before it writes, asks for a write layer only when the task needs it, and keeps secrets out of the chat: a secret goes where the person names, and into the chat only once, when the person must copy it by hand. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for read-only checks (use passflow-mcp-health) or for logs and statistics (use passflow-mcp-activity).
+description: Changes a Passflow project through the Passflow admin MCP, one confirmed call at a time - users, tenants, roles and groups, invites, apps and M2M apps, settings, email templates, webhooks and enterprise sign-in connections (OIDC, SAML). Use when asked to create, update, block, unblock or delete a user, end a user's sessions, issue a password reset token, recover a lost second factor, invite someone, create an app or rotate its secret, change a setting, set up Sign in with Google, or add, test or rotate a webhook. Reads the object before it writes, asks for a write layer only when the task needs it, and keeps secrets out of the chat: a secret goes where the person names, and into the chat only once, when the person must copy it by hand. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for read-only checks (use passflow-mcp-health) or for logs and statistics (use passflow-mcp-activity).
 compatibility: Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage; any MCP client with Streamable HTTP and OAuth, such as Claude Code or Codex.
 license: MIT
 ---
@@ -16,7 +16,7 @@ Eleven actions answer a credential: a password reset token, a 2FA bypass code or
 Tool names are written bare here (`users_write`). A client shows them with a prefix, in Claude Code `mcp__<server name>__users_write`; `passflow` is the server name `passflow-mcp-connect` uses, so `mcp__passflow__users_write`.
 
 - `references/tools.md`: every tool and action, its layer, whether it is confirmed (C) and whether it answers a credential (K).
-- `references/recipes.md`: one block per task, with the read before, the call, the body, the answer and the check after.
+- `references/recipes.md`: one block per task, with the read before, the call, the body, the answer and the check after, including Sign in with Google.
 - `references/secrets.md`: the credential actions, what each value opens, and where it goes.
 
 ## Preconditions
