@@ -14,7 +14,7 @@ if (!passflowUrl || !passflowAppId) {
 // `email` puts the user's email in the tokens, which is what the signed-in button shows.
 export function PassflowRoot({ children }: { children: ReactNode }) {
   return (
-    <PassflowProvider url={passflowUrl} appId={passflowAppId} scopes={['id', 'offline', 'openid', 'email']}>
+    <PassflowProvider url={passflowUrl} appId={passflowAppId} scopes={['offline', 'openid', 'email']}>
       {children}
     </PassflowProvider>
   );
