@@ -226,7 +226,7 @@ Layers: View settings and Change settings.
 - Call: `apps_write update` (C), `app_id`.
 - Body: `name` (always; the current one when it does not change) and each top-level member to change, such as `{"name": "Web shop", "redirect_urls": ["https://shop.example.com/callback", "https://shop.example.com/cb2"]}`. A member you send replaces the stored one whole: for a list or a block, send the whole new value. Members you leave out stay. `secret` is ignored.
 - `oidc_settings`: send it with every field read from `apps_read get`, and keep `first_party: true` on the person's own app. An app with `oidc_settings` and no `first_party: true` is another company's app, which gets tokens through OpenID Connect only.
-- `default_scopes`: the default set is `openid`, `offline`, `email`, `profile` and `tenant:all`. A list that names `id`, `2fa_setup`, or a scope starting with `access:` or `claim:` answers 400 `error.api.scope.removed`.
+- `default_scopes`: the scopes a sign-in gets when it names none. Start from the stored list. A list that names `id`, `2fa_setup`, or a scope starting with `access:` or `claim:` answers 400 `error.api.scope.removed`.
 - `token_claims`: the app's claim lists, `id_token` and `access_token`, and the switch `access_token_claims_parameter`. The member replaces the stored one whole, so send all three as read, with your change. The app's own access token carries the user's tenants and roles when its list names `tenants`. Read the claims a list may name with `apps_read token_claim_catalogue`.
 - Check after: `apps_read get`.
 
@@ -246,13 +246,14 @@ Layers: View settings and Change settings.
 
 - Read with: `apps_read get`.
 - Call: `apps_write rotate_secret` (C, K), `app_id`. No body.
-- Say first: the old secret stops working at once, for token requests and as the app's request-signing key. Every server that uses it fails until it has the new one.
+- Say first: the old secret stops working at once for token requests. As the app's request-signing key it can still be accepted for up to 30 minutes on a server that holds an earlier copy of the app. Every server that uses it fails until it has the new one. Refresh tokens issued before the rotation are refused, so every user of the app signs in again; a server that holds an earlier copy can still accept one at `POST /auth/refresh` for up to 30 minutes.
 - Answer: `{"id", "secret"}` (`secrets.md`).
 
 ### Clear a stored write-only secret
 
 - Read with: `apps_read get`.
 - Call: `apps_write clear_secret` (C), `app_id`, `secret_name`: one of `debug_otp_code_for_registration`, `fcm_server_key`, `webpush_vapid_private_key`, `anti_bot_secret`, `sign_in_hook_secret`.
+- `anti_bot_secret` answers 409 `error.api.app.anti_bot.secret_in_use` while the app is human-only and uses that provider.
 - Clearing `webpush_vapid_private_key` on an app with push on makes a new key pair, which voids existing push subscriptions. Say so.
 
 ### Delete an app
@@ -294,6 +295,7 @@ Layers: View settings and Change settings.
 
 - Read with: `settings_read get`. Secret values come masked.
 - Call: `settings_write update` (C).
+- Say first: the save restarts the server, which is gone for some seconds. Put all the changes into one save, and wait before the next call. `update_oidc` restarts it too; the email template actions do not.
 - Body: only the top-level sections you change, each one whole, as read, with your change. A masked value echoed exactly keeps the stored secret; a plain value replaces it; `""` clears it. Sections you leave out stay as stored.
 - Never send a section you did not read in this session. Never copy a masked value into the chat; name the field.
 - Check after: `settings_read get`, and `project_status` shows no `settings_errors`.

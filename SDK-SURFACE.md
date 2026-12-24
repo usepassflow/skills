@@ -44,7 +44,7 @@ Released: 0.26.2 (with `@passflow/core` 0.32.1, whose exports it re-exports). In
 | Export | Import path | Signature or shape | Status | Used by |
 |---|---|---|---|---|
 | `PassflowProvider` | `@passflow/react` | component; props include `url`, `appId`, `scopes` (all optional; with no `url` the SDK falls back to Passflow's cloud, so the asset throws when a value is missing) | released (0.26.2) | `passflow-react-vite/assets/src/passflow.tsx` |
-| `LoginButton` | `@passflow/react` | component; props include `authRedirectOptions: { redirectUrl }` and `postLogoutRedirectUri`. Default redirect URL: the current page's origin and path | released (0.26.2) | `passflow-react-vite/assets/src/passflow.tsx` |
+| `LoginButton` | `@passflow/react` | component; props include `authRedirectOptions: { redirectUrl }` and `postLogoutRedirectUri`. Default redirect URL: the root of the page's origin, from 0.28.0 | released (0.26.2) | `passflow-react-vite/assets/src/passflow.tsx` |
 | `useAuth` | `@passflow/react` | `useAuth(): { isSignedIn: boolean; isLoading: boolean; ... }`. `isLoading` is true only while `getTokens` runs; `isSignedIn` is read from storage on the first render | released (0.26.2) | `passflow-react-vite/assets/src/require-sign-in.tsx` |
 | `usePassflow` | `@passflow/react` | `usePassflow(): Passflow`, the provider's core instance | released (0.26.2) | `passflow-react-vite/assets/src/use-api.ts`; `passflow-react-vite/assets/src/require-sign-in.tsx` |
 | `.withAuth` | method of `Passflow` (`usePassflow()`) | `withAuth(next?: FetchLike, options?: { origins?: readonly string[] }): FetchLike`; adds `Bearer <access token>` (refreshed first when expired) only for the page's own origin and `origins`, and only when the request has no `Authorization` header | released (0.26.2) | `passflow-react-vite/assets/src/use-api.ts` |
@@ -81,7 +81,7 @@ The assets are byte-identical to the ones the acceptance suite ran, except `app/
 
 ## `@passflow/tanstack-react-start`
 
-Released: 0.2.0. Peer ranges: `@tanstack/react-start` >=1.169.5 <2 and `@tanstack/react-router` >=1.170.46 <2; tested with Start 1.169.5 and Router 1.170.46. Detection asks for the same floors: `@tanstack/react-start` >=1.169.5 and `@tanstack/react-router` >=1.170.46, both listed. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.3.0. Install variable: `PASSFLOW_TANSTACK_REACT_START_VERSION`. Reads the same five env vars as `@passflow/nextjs`, with the same cookies, sign-out and issuer behaviour (see the session behaviour list above). The middleware's Origin check applies to any request with a `Cookie` header, whatever the cookie's name. The assets are byte-identical to the ones the acceptance suite ran, except `src/lib/server-functions.example.ts` and `src/lib/call-api.example.ts`, which were built and type-checked against the built package.
+Released: 0.2.0. Peer ranges: `@tanstack/react-start` >=1.169.5 <2 and `@tanstack/react-router` >=1.170.46 <2; tested with Start 1.169.5 and Router 1.170.46. Detection asks for the same floors: `@tanstack/react-start` >=1.169.5 and `@tanstack/react-router` >=1.170.46, both listed. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.3.0. Install variable: `PASSFLOW_TANSTACK_REACT_START_VERSION`. Reads the same five env vars as `@passflow/nextjs`, with the same cookies, sign-out and issuer behaviour (see the session behaviour list above). The middleware's Origin check applies to any request other than GET and HEAD with a `Cookie` header, whatever the cookie's name. The assets are byte-identical to the ones the acceptance suite ran, except `src/lib/server-functions.example.ts` and `src/lib/call-api.example.ts`, which were built and type-checked against the built package.
 
 | Export | Import path | Signature or shape | Status | Used by |
 |---|---|---|---|---|
@@ -97,7 +97,7 @@ Released: 0.2.0. Peer ranges: `@tanstack/react-start` >=1.169.5 <2 and `@tanstac
 The assets also rely on these, from the design:
 
 - `requireSession` signed out throws `redirect({ href, reloadDocument: true })`, so a client-side navigation leaves the router for `/auth/login`.
-- `middleware()` returns a value that `createStart`'s `requestMiddleware` accepts (`AnyRequestMiddleware` in Start 1.169). It refuses with 403 every request other than GET, HEAD and OPTIONS that carries any `Cookie` header from another origin.
+- `middleware()` returns a value that `createStart`'s `requestMiddleware` accepts (`AnyRequestMiddleware` in Start 1.169). It refuses with 403 every request other than GET and HEAD that carries any `Cookie` header from another origin.
 - The server functions in `assets/src/lib/passflow.ts` use Start's `.validator()` builder (Start 1.169).
 - `requireUser` and `getUser` return `session.user` as it is. A server function's result must be serializable, so `PassflowUser` has no index signature (see "Shared types"); with `[k: string]: unknown` it fails Start's type check.
 - `src/start.ts` lists Start's `createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === 'serverFn' })` (from `@tanstack/react-start`, Start 1.169) before `passflow.middleware()`. A `start.ts` with request middleware turns off Start's default server-function CSRF check, and Start warns in development until one is registered. The filter is Start's own default; without it, the middleware refuses cross-site page loads, including the return from sign-in to `/auth/callback`, and requests with no `Origin`, `Referer` or `Sec-Fetch-Site`.
@@ -107,7 +107,7 @@ The assets also rely on these, from the design:
 
 | Type | From | Shape |
 |---|---|---|
-| `PassflowClaims` | `@passflow/node` | `sub`, `iss`, `aud`, `exp`, `acr`, `amr`, `scopes`, `tenants`, `authTime?`, `raw`, and more. `scopes` is the token's `scope` claim split on spaces. `tenants` is empty unless a claim list names `tenants`: the access-token claim list of the app, or of the registered resource the token is issued for |
+| `PassflowClaims` | `@passflow/node` | `sub`, `iss`, `aud`, `exp`, `acr`, `amr`, `scopes`, `tenants`, `authTime?`, `raw`, and more. `scopes` is the token's `scope` claim split on spaces. The usual way to get `tenants` into an access token is to name it in a claim list: that of the app, or of the registered resource the token is issued for. A token without the claim gives an empty `tenants` |
 | `Session` | `@passflow/node/session` (0.2.0); re-exported as a type by `@passflow/nextjs` | `{ user: PassflowUser; expiresAt: number }` |
 | `PassflowUser` | `@passflow/node/session` (0.2.0); re-exported as a type by `@passflow/nextjs` | exactly `{ sub: string; email?: string; emailVerified?: boolean; name?: string; picture?: string }`, with no index signature, so a TanStack Start server function can return it. UserInfo fills `email`, `emailVerified`, `name` and `picture` when the user has a value, the scopes of the sign-in release the claim (`email` for the first two, `profile` for the others) and the app's ID-token claim list holds it, as the default list does |
 
@@ -117,7 +117,7 @@ Each line is a gap in a package that an asset covers today. When the package clo
 
 | Workaround | Asset | Why | Drop when |
 |---|---|---|---|
-| `LoginButton` gets `authRedirectOptions={{ redirectUrl: appRoot }}` and `postLogoutRedirectUri={appRoot}`, where `appRoot` is the app's root URL | `passflow-react-vite/assets/src/passflow.tsx` | The button's default is the current page's URL, which is a registered redirect URL of the app only on the root page | `@passflow/react` defaults both to a URL that provisioning registers |
+| `LoginButton` gets `authRedirectOptions={{ redirectUrl: appRoot }}` and `postLogoutRedirectUri={appRoot}`, where `appRoot` is the app's root URL | `passflow-react-vite/assets/src/passflow.tsx` | The button's default return is the root of the origin, which is not the app's root when the app is served under a sub-path, and the sign-out return has no such default | `@passflow/react` defaults both to a URL that provisioning registers |
 | The module throws at load when `VITE_PASSFLOW_URL` or `VITE_PASSFLOW_APP_ID` is missing | `passflow-react-vite/assets/src/passflow.tsx` | `PassflowProvider` takes both as optional, and with no `url` it falls back to Passflow's cloud instead of failing | `PassflowProvider` refuses a missing `url` or `appId` itself |
 
 Dropped: the `cors` options parameter of `passflowCors` in `passflow-node-api/assets/src/express-cors.ts`, `fastify-cors.ts` and `hono-cors.ts` was widened with `& { exposedHeaders?: … }`. `@passflow/node` 0.2.0's `exposeChallengeHeader` accepts `CorsOptions`, `FastifyCorsOptions` and Hono's options as they are, including `undefined` and read-only lists, so the assets now take the plain options type.

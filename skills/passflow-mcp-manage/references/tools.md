@@ -79,7 +79,7 @@ Answers `{project, version, settings_errors, storage}`. A part that fails is rep
 | `additional_data` | `GET /users/{user_id}/additional_data` | | | | |
 | `invalidation_status` | `GET /users/{user_id}/invalidation_status` | | | | |
 
-`token_preview` shows, decoded and unsigned, the ID token, the access token and the UserInfo answer an app would give a user: body `{"user_id", "scopes", "resource"}`, where empty `scopes` use the app's `default_scopes` and `resource` is optional. It issues no token, and each preview of a known app and user is logged on the user. It does not run the app's sign-in hook or claims function, so claims those add are missing from it.
+`token_preview` shows, decoded and unsigned, the ID token, the access token and the UserInfo answer an app would give a user: body `{"user_id", "scopes", "resource"}`, where empty `scopes` use the app's `default_scopes` and `resource` is optional. It issues no token. On a server with an activity log, each preview of a known app and user is logged on the user. It does not run the app's sign-in hook, its claims function or the server's claim modules, so claims those add are missing from it.
 
 ### users_write (users:write)
 

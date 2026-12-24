@@ -39,7 +39,7 @@ A skill runs on two paths. On the developer's machine (`npx passflow integrate`,
 | `passflow-mcp-manage` | Confirmed changes to users, tenants, invites, apps, settings, webhooks and sign-in connections |
 | `passflow-mcp-activity` | Read-only: a user's activity log and the project's usage statistics |
 
-They need Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage, and admin panel 0.40.0 or newer for the connect screen. Each has `SKILL.md` and `references/`, with `references/tools.md`, the server's 22 tools, the same in all four. They hold no code and no `scripts/`. Write layers start off on the connect screen; a destructive or credential action runs only after the person agrees to that exact call.
+They need Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage, and admin panel 0.40.0 or newer for the connect screen. Each has `SKILL.md` and `references/`, with `references/tools.md`, the server's 22 tools (20 on a server before v0.152.0), the same in all four. They hold no code and no `scripts/`. Write layers start off on the connect screen; a destructive or credential action runs only after the person agrees to that exact call.
 
 ## Install
 

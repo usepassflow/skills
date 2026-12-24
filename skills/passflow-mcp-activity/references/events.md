@@ -1,6 +1,6 @@
 # Activity log events
 
-What `user_activity_read list` answers and what its events mean. Event names and data keys are those of Passflow server v0.141.1; those added in v0.167.0 say so, and `token_function_failed` and the reasons of `sign_in_hook_failed` came later. A newer server may log names that are not here: report those as they are.
+What `user_activity_read list` answers and what its events mean. Event names and data keys are those of Passflow server v0.141.1; those added in v0.167.0 say so, and `token_function_failed` came later. A newer server may log names that are not here: report those as they are.
 
 ## The answer
 
@@ -53,7 +53,7 @@ The server adds these to every entry: `app_id` (the app of the request), `remote
 | `actor_id` | Account events (`created`, `delete`, `blocked`, `unblocked`, `email_change`, `profile_update`, ...) | Who made the change. With `source` `admin`: the admin's user id. `management_api`: the key id, or `management_static_key`. `mcp`: the id of the admin the connection acts for. `user`: the user's own id. |
 | `lifecycle_reason` | Account events | Why, when it was not the actor's choice. `registration_rollback`: the server deleted an account whose sign-up failed after it was created. |
 | `block_reason`, `blocked_by_name`, `blocked_by_id` | `blocked`, `unblocked` | The admin's note and who blocked. |
-| `reason` | Sign-in failures | One of `bad_credentials`, `mfa_failed`, `passkey_failed`, `federated_failed`, `rate_limited`, `expired`, `email_domain_not_allowed`, `other`. `sign_in_hook_failed` has `unavailable` or `claims`, and `token_function_failed` has `compile`, `timeout`, `error`, `answer` or `unavailable`. |
+| `reason` | Sign-in failures | One of `bad_credentials`, `mfa_failed`, `passkey_failed`, `federated_failed`, `rate_limited`, `expired`, `email_domain_not_allowed`, `other`. `sign_in_hook_failed` has `unavailable` or `claims`, `token_function_failed` has `compile`, `timeout`, `error`, `answer` or `unavailable`, and `anti_bot_failed` has `failed`. |
 | `error`, `failed_event` | Failures | The error, and the event that failed. |
 | `session_id`, `session_app_id` | `session_revoked`; `session_id` also on `step_up_success` | The session that ended or stepped up, and its app. |
 | `count`, `scope` | `sessions_revoked` | How many sessions ended, and which: `all`, `others`, `app` or `connection` (an identity provider's logout). |
@@ -95,6 +95,7 @@ The server adds these to every entry: `app_id` (the app of the request), `remote
 - `sign_in_hook_denied`: the app's sign-in hook refused the user. `sign_in_hook_failed`: the hook gave no usable answer, and the sign-in was refused. `reason` `unavailable`: the call failed. `reason` `claims`: the claims it answered were refused, for example claims not split into `id_token` and `access_token`, or a reserved claim name.
 - `claims_provider_failed`: a module's claims were left out of the tokens. The sign-in itself went on.
 - `token_function_failed`: the app's function that adds claims to its tokens failed, and the sign-in got no tokens.
+- A token preview in the admin panel that runs the hook or the function logs the same two failure events on the user, with no sign-in behind them. Ask whether someone ran a preview before you report a failed sign-in.
 
 ### Registration
 

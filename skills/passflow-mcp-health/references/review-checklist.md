@@ -64,4 +64,4 @@ Read with `settings_read get`. Secrets come back masked: name the field, never c
 
 ## How to report
 
-Worst first: anything that lets codes, tokens or user data reach the wrong place; then anything that stops users signing in; then lost logs or statistics; then the rest. Each item: what, where (tool, action, id, field), and the fix. The fix is made in the admin panel, or with `passflow-mcp-manage`.
+Worst first: anything that lets codes, tokens or user data reach the wrong place; then anything that stops users signing in; then lost logs or statistics; then the rest. Each item: what, where (tool, action, id, field), and the fix. The fix is made in the admin panel, or with `passflow-mcp-manage`. `stats.type` and `generate_management_key` change in the settings file only: a save through the admin API drops them without an error.
