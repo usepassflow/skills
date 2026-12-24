@@ -225,6 +225,9 @@ Layers: View settings and Change settings.
 - Read with: `apps_read get`.
 - Call: `apps_write update` (C), `app_id`.
 - Body: `name` (always; the current one when it does not change) and each top-level member to change, such as `{"name": "Web shop", "redirect_urls": ["https://shop.example.com/callback", "https://shop.example.com/cb2"]}`. A member you send replaces the stored one whole: for a list or a block, send the whole new value. Members you leave out stay. `secret` is ignored.
+- `oidc_settings`: send it with every field read from `apps_read get`, and keep `first_party: true` on the person's own app. An app with `oidc_settings` and no `first_party: true` is another company's app, which gets tokens through OpenID Connect only.
+- `default_scopes`: the default set is `openid`, `offline`, `email`, `profile` and `tenant:all`. A list that names `id`, `2fa_setup`, or a scope starting with `access:` or `claim:` answers 400 `error.api.scope.removed`.
+- `token_claims`: the app's claim lists, `id_token` and `access_token`, and the switch `access_token_claims_parameter`. The member replaces the stored one whole, so send all three as read, with your change. The app's own access token carries the user's tenants and roles when its list names `tenants`. Read the claims a list may name with `apps_read token_claim_catalogue`.
 - Check after: `apps_read get`.
 
 ### Login style, 2FA settings
@@ -383,7 +386,7 @@ The origin is scheme and host only, plus a port if there is one: no path, no tra
 
 ### Save the client ID and secret
 
-- Read with: `settings_read get`, and look at `federated_credentials.google`. `key` not empty: it is the Google client of every app on the server; ask before you replace it. `redirect_uri` not empty: tell the person its value, because Passflow sends that callback to Google instead.
+- Read with: `settings_read get`, and look at `federated_credentials.google`. `key` not empty: it is the Google client of every app on the server; ask before you replace it. `redirect_uri` not empty: tell the person its value, because Passflow sends that callback to Google instead. When it ends in `/callback/federated/google` and the credential has no relay keys, the browser also opens the start of the sign-in on that host, at the same address with `/auth/federated/start/google` in place of `/callback/federated/google`. A proxy there passes both paths on to Passflow, with the query string and the cookies unchanged.
 - Call: `settings_write update` (C).
 - Body: the whole `federated_credentials` section as read, with google `key` set to the client ID and `secret` to the client secret. The section replaces the stored one whole: a body with only `google` deletes every other provider. Other masked values echoed exactly. Google's `managed` must not be `true` (the hosted "Passflow shared app" switch): with it, the save drops your key and secret. When you show the call, name `secret` and leave the value out (step 3 of `SKILL.md`).
 - Say first: the save restarts the server, and nobody else should change the settings meanwhile.

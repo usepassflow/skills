@@ -1,6 +1,6 @@
 # Activity log events
 
-What `user_activity_read list` answers and what its events mean. Event names and data keys are those of Passflow server v0.141.1; those added in v0.167.0 say so. A newer server may log names that are not here: report those as they are.
+What `user_activity_read list` answers and what its events mean. Event names and data keys are those of Passflow server v0.141.1; those added in v0.167.0 say so, and `token_function_failed` and the reasons of `sign_in_hook_failed` came later. A newer server may log names that are not here: report those as they are.
 
 ## The answer
 
@@ -53,13 +53,13 @@ The server adds these to every entry: `app_id` (the app of the request), `remote
 | `actor_id` | Account events (`created`, `delete`, `blocked`, `unblocked`, `email_change`, `profile_update`, ...) | Who made the change. With `source` `admin`: the admin's user id. `management_api`: the key id, or `management_static_key`. `mcp`: the id of the admin the connection acts for. `user`: the user's own id. |
 | `lifecycle_reason` | Account events | Why, when it was not the actor's choice. `registration_rollback`: the server deleted an account whose sign-up failed after it was created. |
 | `block_reason`, `blocked_by_name`, `blocked_by_id` | `blocked`, `unblocked` | The admin's note and who blocked. |
-| `reason` | Sign-in failures | One of `bad_credentials`, `mfa_failed`, `passkey_failed`, `federated_failed`, `rate_limited`, `expired`, `email_domain_not_allowed`, `other`. |
+| `reason` | Sign-in failures | One of `bad_credentials`, `mfa_failed`, `passkey_failed`, `federated_failed`, `rate_limited`, `expired`, `email_domain_not_allowed`, `other`. `sign_in_hook_failed` has `unavailable` or `claims`, and `token_function_failed` has `compile`, `timeout`, `error`, `answer` or `unavailable`. |
 | `error`, `failed_event` | Failures | The error, and the event that failed. |
 | `session_id`, `session_app_id` | `session_revoked`; `session_id` also on `step_up_success` | The session that ended or stepped up, and its app. |
 | `count`, `scope` | `sessions_revoked` | How many sessions ended, and which: `all`, `others`, `app` or `connection` (an identity provider's logout). |
 | `recovery_action`, `email_sent`, `actor_credential`, `risk_signal` | `mfa_recovery` | What the recovery did (`reset_link`, `clear` or `bypass_code`), whether the user was emailed, the credential that authorised it, and `minor` or `high`. |
 | `bypass_code` | A sign-in | The second factor was a bypass code. |
-| `acr` | A sign-in, `token_refresh_success` and `step_up_success`, from v0.167.0 | The sign-in level, `"0"` to `"3"` (NIST AAL: `"1"` one factor, `"2"` two factors or a user-verified passkey, `"3"` a device-bound key). Of the tokens issued, or of the session after a step-up. Older entries have none. |
+| `acr` | A sign-in, `token_refresh_success` and `step_up_success`, from v0.167.0 | The sign-in level, `"1"` to `"3"`; an older entry can show `"0"` (NIST AAL: `"1"` one factor, `"2"` two factors or a user-verified passkey, `"3"` a device-bound key). Of the tokens issued, or of the session after a step-up. Older entries have none. |
 | `amr` | The same | An array of the methods proved: IANA codes (`pwd`, `otp`, `sms`, `mfa`, `hwk`, `swk`, `pop`, `user`, `mca`, `rba`, ...) and Passflow's own `psk` (a passkey), `email` (proof over email) and `fed` (a social or enterprise sign-in). |
 | `limit`, `retry_after` | `rate_limited` | The limiter's name, and the seconds to wait. |
 | `connection_id` | A sign-in | The enterprise sign-in connection it came through. |
@@ -92,8 +92,9 @@ The server adds these to every entry: `app_id` (the app of the request), `remote
 - `token_refresh_failure`: a session could not renew its tokens.
 - `rate_limited`: a limiter refused the request.
 - `anti_bot_failed`: the anti-bot check failed.
-- `sign_in_hook_denied`: the app's sign-in hook refused the user. `sign_in_hook_failed`: the hook could not be used.
+- `sign_in_hook_denied`: the app's sign-in hook refused the user. `sign_in_hook_failed`: the hook gave no usable answer, and the sign-in was refused. `reason` `unavailable`: the call failed. `reason` `claims`: the claims it answered were refused, for example claims not split into `id_token` and `access_token`, or a reserved claim name.
 - `claims_provider_failed`: a module's claims were left out of the tokens. The sign-in itself went on.
+- `token_function_failed`: the app's function that adds claims to its tokens failed, and the sign-in got no tokens.
 
 ### Registration
 
@@ -140,7 +141,7 @@ From v0.167.0 `users_read sessions` answers, per session, `acr` and `amr`: the s
 4. `login_failure`: its `reason`. `bad_credentials`: the password or code was wrong. `rate_limited`: too many attempts; wait. `mfa_failed`: the second factor failed. `expired`: what the sign-in used had expired. `email_domain_not_allowed`: the app's registration policy refused the address.
 5. `two_factor_required` with no sign-in after it: they stop at the second factor.
 6. `email_verification_required`: the code step for an unverified email.
-7. `anti_bot_failed`, `sign_in_hook_denied`: the app's own checks refused them.
+7. `anti_bot_failed`, `sign_in_hook_denied`: the app's own checks refused them. `sign_in_hook_failed`, `token_function_failed`: the app's hook or claims function gave no usable answer, which can stop every user of the app.
 8. No event in that time: their attempts did not reach this server, or they used another account.
 
 ## Who changed X

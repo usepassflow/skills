@@ -5,23 +5,21 @@ Every package export that the skills' assets and `SKILL.md` files call, per pack
 Status:
 
 - **released**: on npm in the version named.
-- **designed, not released**: specified for the next release; not on npm yet.
-- **built, tested in acceptance, not published**: the package is built and its skill's assets passed the browser checks against a real Passflow; not on npm yet.
 
 Asset paths are relative to `skills/`.
 
 ## `@passflow/node`
 
-Released: 0.1.3. Designed: 0.2.0. Node.js 22.12 or newer. Install variable: `PASSFLOW_NODE_VERSION`.
+Released: 0.3.0. Node.js 22.12 or newer. Install variable: `PASSFLOW_NODE_VERSION`.
 
 | Export | Import path | Signature or shape | Status | Used by |
 |---|---|---|---|---|
 | `createVerifier` | `@passflow/node` | `createVerifier({ issuer, audience, ...options }): Verifier` | released (0.1.3) | `passflow-node-api/assets/src/passflow.ts`; `passflow-react-vite/assets/server/passflow.ts` |
-| `createVerifier` with `issuer: string \| undefined` and `audience: string \| string[] \| undefined` | `@passflow/node` | a missing value throws `TypeError` when called | designed, not released (0.2.0) | `passflow-node-api/assets/src/passflow.ts`; `passflow-react-vite/assets/server/passflow.ts` |
+| `createVerifier` with `issuer: string \| undefined` and `audience: string \| string[] \| undefined` | `@passflow/node` | a missing value throws `TypeError` when called | released (0.2.0) | `passflow-node-api/assets/src/passflow.ts`; `passflow-react-vite/assets/server/passflow.ts` |
 | `.verify` | method of `Verifier` | `verify(token: string): Promise<PassflowClaims>`; rejects with a `PassflowAuthError` | released (0.1.3) | `passflow-node-api/assets/examples/explain-rejection.ts` |
 | `extractBearer` | `@passflow/node` | `extractBearer(authorization: string \| undefined \| null): string \| undefined` | released (0.1.3) | `passflow-node-api/assets/examples/explain-rejection.ts` |
 | `isPassflowAuthError` | `@passflow/node` | `isPassflowAuthError(e: unknown): e is PassflowAuthError`; the error has `code` (`missing_token`, `invalid_token`, `jwks_unavailable`) and `reason?` | released (0.1.3) | `passflow-node-api/assets/examples/explain-rejection.ts` |
-| `authenticateRequest` | `@passflow/node` | `authenticateRequest(verifier, request: Request, requirement?): Promise<{ claims: PassflowClaims } \| { response: Response }>` | designed, not released (0.2.0) | `passflow-node-api/assets/src/fetch-handler.ts` |
+| `authenticateRequest` | `@passflow/node` | `authenticateRequest(verifier, request: Request, requirement?): Promise<{ claims: PassflowClaims } \| { response: Response }>` | released (0.2.0) | `passflow-node-api/assets/src/fetch-handler.ts` |
 | `AAL2` | `@passflow/node` | the level `'2'`, for `requireACR` | released (0.1.3) | `passflow-node-api/assets/examples/express-routes.ts`, `fastify-routes.ts`, `hono-routes.ts` |
 | `passflowExpress` | `@passflow/node/express` | `passflowExpress(verifier): { authenticate, requireACR(min), requireFresh(seconds) }` | released (0.1.3) | `passflow-node-api/assets/src/express.ts`; `passflow-react-vite/assets/server/express.ts`; `requireACR(AAL2)` and `requireFresh(300)` in `passflow-node-api/assets/examples/express-routes.ts` |
 | `getAuth` | `@passflow/node/express` | `getAuth(req): PassflowClaims` | released (0.1.3) | `passflow-node-api/assets/src/express.ts`, `assets/examples/express-routes.ts`; `passflow-react-vite/assets/server/express.ts` |
@@ -61,7 +59,7 @@ Both forms of `withAuth` exist in 0.26.2: the method `usePassflow().withAuth(fet
 
 ## `@passflow/nextjs`
 
-Built, tested in acceptance, not published (0.1.0). Next.js 16 or newer, React 19 or newer, Node.js 22.12 or newer. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.2.0. Install variable: `PASSFLOW_NEXTJS_VERSION`. Reads `PASSFLOW_ISSUER`, `PASSFLOW_CLIENT_ID`, `PASSFLOW_CLIENT_SECRET`, `PASSFLOW_SECRET` and `APP_BASE_URL` on first use. Redirects are absolute URLs built on `APP_BASE_URL`, because the Next.js proxy refuses a relative `Location`. `APP_BASE_URL` is an origin only; `npx passflow integrate` refuses a `--base-url` with a path, query or fragment.
+Released: 0.2.0. Next.js 16 or newer, React 19 or newer, Node.js 22.12 or newer. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.3.0. Install variable: `PASSFLOW_NEXTJS_VERSION`. Reads `PASSFLOW_ISSUER`, `PASSFLOW_CLIENT_ID`, `PASSFLOW_CLIENT_SECRET`, `PASSFLOW_SECRET` and `APP_BASE_URL` on first use. Redirects are absolute URLs built on `APP_BASE_URL`, because the Next.js proxy refuses a relative `Location`. `APP_BASE_URL` is an origin only; `npx passflow integrate` refuses a `--base-url` with a path, query or fragment.
 
 Session behaviour, from `@passflow/node/session` and shared with `@passflow/tanstack-react-start`:
 
@@ -73,28 +71,28 @@ The assets are byte-identical to the ones the acceptance suite ran, except `app/
 
 | Export | Import path | Signature or shape | Status | Used by |
 |---|---|---|---|---|
-| `createPassflow` | `@passflow/nextjs` | `createPassflow(config?: Partial<SessionConfig>): Passflow`; config is read from env on first use | built, tested in acceptance, not published | `passflow-nextjs/assets/lib/passflow.ts` |
-| `.proxy` | method of `createPassflow()` | `proxy(request: NextRequest): Promise<NextResponse>`; serves `/auth/login`, `/auth/callback`, `/auth/logout` and refreshes the session | built, tested in acceptance, not published | `passflow-nextjs/assets/proxy.ts`; `passflow-nextjs/SKILL.md` |
-| `.getSession` | method | `getSession(): Promise<Session \| null>`; `Session` is `{ user: PassflowUser; expiresAt: number }` and holds no token | built, tested in acceptance, not published | `passflow-nextjs/assets/app/api/me/route.ts`; `passflow-nextjs/assets/components/auth-links.tsx`; `passflow-nextjs/SKILL.md` |
-| `.requireSession` | method | `requireSession(o?: { returnTo?: string }): Promise<Session>`; signed out: redirects to sign-in | built, tested in acceptance, not published | `passflow-nextjs/assets/app/account/page.tsx`; `passflow-nextjs/assets/app/actions.example.ts`; `passflow-nextjs/SKILL.md` |
-| `.getAccessToken` | method | `getAccessToken(): Promise<string \| null>`; server code that calls an API | built, tested in acceptance, not published | `passflow-nextjs/assets/lib/call-api.example.ts`; `passflow-nextjs/SKILL.md` |
-| `.unauthorized` | method | `unauthorized(): Response`; 401 with `Cache-Control: no-store` | built, tested in acceptance, not published | `passflow-nextjs/assets/app/api/me/route.ts`; `passflow-nextjs/SKILL.md` |
-| `.isSameOrigin` | method | `isSameOrigin(request: Request): boolean` | built, tested in acceptance, not published | `passflow-nextjs/assets/app/api/me/route.ts`; `passflow-nextjs/SKILL.md` |
+| `createPassflow` | `@passflow/nextjs` | `createPassflow(config?: Partial<SessionConfig>): Passflow`; config is read from env on first use | released (0.1.0) | `passflow-nextjs/assets/lib/passflow.ts` |
+| `.proxy` | method of `createPassflow()` | `proxy(request: NextRequest): Promise<NextResponse>`; serves `/auth/login`, `/auth/callback`, `/auth/logout` and refreshes the session | released (0.1.0) | `passflow-nextjs/assets/proxy.ts`; `passflow-nextjs/SKILL.md` |
+| `.getSession` | method | `getSession(): Promise<Session \| null>`; `Session` is `{ user: PassflowUser; expiresAt: number }` and holds no token | released (0.1.0) | `passflow-nextjs/assets/app/api/me/route.ts`; `passflow-nextjs/assets/components/auth-links.tsx`; `passflow-nextjs/SKILL.md` |
+| `.requireSession` | method | `requireSession(o?: { returnTo?: string }): Promise<Session>`; signed out: redirects to sign-in | released (0.1.0) | `passflow-nextjs/assets/app/account/page.tsx`; `passflow-nextjs/assets/app/actions.example.ts`; `passflow-nextjs/SKILL.md` |
+| `.getAccessToken` | method | `getAccessToken(): Promise<string \| null>`; server code that calls an API | released (0.1.0) | `passflow-nextjs/assets/lib/call-api.example.ts`; `passflow-nextjs/SKILL.md` |
+| `.unauthorized` | method | `unauthorized(): Response`; 401 with `Cache-Control: no-store` | released (0.1.0) | `passflow-nextjs/assets/app/api/me/route.ts`; `passflow-nextjs/SKILL.md` |
+| `.isSameOrigin` | method | `isSameOrigin(request: Request): boolean` | released (0.1.0) | `passflow-nextjs/assets/app/api/me/route.ts`; `passflow-nextjs/SKILL.md` |
 
 ## `@passflow/tanstack-react-start`
 
-Built, tested in acceptance, not published (0.1.0). Peer ranges: `@tanstack/react-start` >=1.169.5 <2 and `@tanstack/react-router` >=1.170.46 <2; tested with Start 1.169.5 and Router 1.170.46. Detection asks for the same floors: `@tanstack/react-start` >=1.169.5 and `@tanstack/react-router` >=1.170.46, both listed. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.2.0. Install variable: `PASSFLOW_TANSTACK_REACT_START_VERSION`. Reads the same five env vars as `@passflow/nextjs`, with the same cookies, sign-out and issuer behaviour (see the session behaviour list above). The middleware's Origin check applies to any request with a `Cookie` header, whatever the cookie's name. The assets are byte-identical to the ones the acceptance suite ran, except `src/lib/server-functions.example.ts` and `src/lib/call-api.example.ts`, which were built and type-checked against the built package.
+Released: 0.2.0. Peer ranges: `@tanstack/react-start` >=1.169.5 <2 and `@tanstack/react-router` >=1.170.46 <2; tested with Start 1.169.5 and Router 1.170.46. Detection asks for the same floors: `@tanstack/react-start` >=1.169.5 and `@tanstack/react-router` >=1.170.46, both listed. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.3.0. Install variable: `PASSFLOW_TANSTACK_REACT_START_VERSION`. Reads the same five env vars as `@passflow/nextjs`, with the same cookies, sign-out and issuer behaviour (see the session behaviour list above). The middleware's Origin check applies to any request with a `Cookie` header, whatever the cookie's name. The assets are byte-identical to the ones the acceptance suite ran, except `src/lib/server-functions.example.ts` and `src/lib/call-api.example.ts`, which were built and type-checked against the built package.
 
 | Export | Import path | Signature or shape | Status | Used by |
 |---|---|---|---|---|
-| `createPassflow` | `@passflow/tanstack-react-start` | `createPassflow(config?: Partial<SessionConfig>): Passflow`; config is read from env on first use | built, tested in acceptance, not published | `passflow-tanstack-start/assets/src/lib/passflow.ts` |
-| `.middleware` | method of `createPassflow()` | `middleware(): PassflowMiddleware`, the value `createMiddleware().server(...)` returns; auth routes, refresh, Origin check | built, tested in acceptance, not published | `passflow-tanstack-start/assets/src/start.ts`; `passflow-tanstack-start/SKILL.md` |
-| `.handler` | method | `handler(): (context: { request: Request }) => Promise<Response>`; the three sign-in routes from a server route, with no refresh | built, not used by the assets | none: the skill serves sign-in from the middleware only |
-| `.getSession` | method | `getSession(): Promise<Session \| null>`; server only, inside a server function or server route | built, tested in acceptance, not published | `passflow-tanstack-start/assets/src/lib/passflow.ts`; `passflow-tanstack-start/assets/src/routes/api/me.ts`; `passflow-tanstack-start/SKILL.md` |
-| `.requireSession` | method | `requireSession(o?: { returnTo?: string }): Promise<Session>`; signed out: throws a redirect to sign-in | built, tested in acceptance, not published | `passflow-tanstack-start/assets/src/lib/passflow.ts`; `passflow-tanstack-start/assets/src/lib/server-functions.example.ts`; `passflow-tanstack-start/SKILL.md` |
-| `.getAccessToken` | method | `getAccessToken(): Promise<string \| null>`; server code that calls an API | built, tested in acceptance, not published | `passflow-tanstack-start/assets/src/lib/call-api.example.ts`; `passflow-tanstack-start/SKILL.md` |
-| `.unauthorized` | method | `unauthorized(): Response`; 401 with `Cache-Control: no-store` | built, tested in acceptance, not published | `passflow-tanstack-start/assets/src/routes/api/me.ts`; `passflow-tanstack-start/SKILL.md` |
-| `PassflowUser` | `@passflow/tanstack-react-start` (type) | re-exported from `@passflow/node/session` | built, tested in acceptance, not published | `passflow-tanstack-start/assets/src/components/auth-links.tsx` |
+| `createPassflow` | `@passflow/tanstack-react-start` | `createPassflow(config?: Partial<SessionConfig>): Passflow`; config is read from env on first use | released (0.1.0) | `passflow-tanstack-start/assets/src/lib/passflow.ts` |
+| `.middleware` | method of `createPassflow()` | `middleware(): PassflowMiddleware`, the value `createMiddleware().server(...)` returns; auth routes, refresh, Origin check | released (0.1.0) | `passflow-tanstack-start/assets/src/start.ts`; `passflow-tanstack-start/SKILL.md` |
+| `.handler` | method | `handler(): (context: { request: Request }) => Promise<Response>`; the three sign-in routes from a server route, with no refresh | released (0.1.0), not used by the assets | none: the skill serves sign-in from the middleware only |
+| `.getSession` | method | `getSession(): Promise<Session \| null>`; server only, inside a server function or server route | released (0.1.0) | `passflow-tanstack-start/assets/src/lib/passflow.ts`; `passflow-tanstack-start/assets/src/routes/api/me.ts`; `passflow-tanstack-start/SKILL.md` |
+| `.requireSession` | method | `requireSession(o?: { returnTo?: string }): Promise<Session>`; signed out: throws a redirect to sign-in | released (0.1.0) | `passflow-tanstack-start/assets/src/lib/passflow.ts`; `passflow-tanstack-start/assets/src/lib/server-functions.example.ts`; `passflow-tanstack-start/SKILL.md` |
+| `.getAccessToken` | method | `getAccessToken(): Promise<string \| null>`; server code that calls an API | released (0.1.0) | `passflow-tanstack-start/assets/src/lib/call-api.example.ts`; `passflow-tanstack-start/SKILL.md` |
+| `.unauthorized` | method | `unauthorized(): Response`; 401 with `Cache-Control: no-store` | released (0.1.0) | `passflow-tanstack-start/assets/src/routes/api/me.ts`; `passflow-tanstack-start/SKILL.md` |
+| `PassflowUser` | `@passflow/tanstack-react-start` (type) | re-exported from `@passflow/node/session` | released (0.1.0) | `passflow-tanstack-start/assets/src/components/auth-links.tsx` |
 
 The assets also rely on these, from the design:
 
@@ -109,9 +107,9 @@ The assets also rely on these, from the design:
 
 | Type | From | Shape |
 |---|---|---|
-| `PassflowClaims` | `@passflow/node` | `sub`, `iss`, `aud`, `exp`, `acr`, `amr`, `scopes`, `tenants`, `authTime?`, `raw`, and more |
-| `Session` | `@passflow/node/session` (0.2.0, built); re-exported as a type by `@passflow/nextjs` | `{ user: PassflowUser; expiresAt: number }` |
-| `PassflowUser` | `@passflow/node/session` (0.2.0, built); re-exported as a type by `@passflow/nextjs` | exactly `{ sub: string; email?: string; emailVerified?: boolean; name?: string; picture?: string }`, with no index signature, so a TanStack Start server function can return it. UserInfo fills `sub`, `email` and `email_verified` only, so `name` and `picture` are usually absent |
+| `PassflowClaims` | `@passflow/node` | `sub`, `iss`, `aud`, `exp`, `acr`, `amr`, `scopes`, `tenants`, `authTime?`, `raw`, and more. `scopes` is the token's `scope` claim split on spaces. `tenants` is empty unless a claim list names `tenants`: the access-token claim list of the app, or of the registered resource the token is issued for |
+| `Session` | `@passflow/node/session` (0.2.0); re-exported as a type by `@passflow/nextjs` | `{ user: PassflowUser; expiresAt: number }` |
+| `PassflowUser` | `@passflow/node/session` (0.2.0); re-exported as a type by `@passflow/nextjs` | exactly `{ sub: string; email?: string; emailVerified?: boolean; name?: string; picture?: string }`, with no index signature, so a TanStack Start server function can return it. UserInfo fills `email`, `emailVerified`, `name` and `picture` when the user has a value, the scopes of the sign-in release the claim (`email` for the first two, `profile` for the others) and the app's ID-token claim list holds it, as the default list does |
 
 ## Workarounds in the assets
 

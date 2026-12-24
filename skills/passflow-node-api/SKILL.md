@@ -1,7 +1,7 @@
 ---
 name: passflow-node-api
 description: Protects a Node.js HTTP API with Passflow access tokens using @passflow/node, on Express, Fastify or Hono. Use when asked to add Passflow auth to a Node backend, verify Passflow bearer tokens, or protect API routes with Passflow. Applies when the root package.json depends on express, fastify or hono, and not on next, @tanstack/react-start, or vite together with react (those have their own Passflow skills).
-compatibility: Node.js 22.12 or newer; Express 4 or 5, Fastify 5, Hono 4; npm, pnpm or Yarn 1.
+compatibility: Node.js 22.12 or newer; Express 4 or 5, Fastify 5, Hono 4 or 5; npm, pnpm or Yarn 1.
 license: MIT
 ---
 
@@ -10,6 +10,8 @@ license: MIT
 ## What this does
 
 Adds Passflow access-token checks to an existing Node API. One verifier is built at startup from two env vars. Protected routes answer 401 with a `WWW-Authenticate` challenge when the token is missing or invalid. Routes get the verified claims. No app is created and no sign-in page is added: the API accepts tokens that a Passflow app issued.
+
+The files of this skill read the token from the `Authorization` header. An app that delivers its tokens in HttpOnly cookies sends no such header: its API reads the access cookie instead, as the page of each layout under [Deliver tokens in cookies](https://docs.usepassflow.com/guides/apps/cookie-token-delivery) shows. This skill does not set that up.
 
 The only package this skill adds is `@passflow/node`. It never adds another dependency, never edits `package.json` scripts and never creates or edits a `.env*` file (`.env.example` included). Whatever else the developer has to do is listed in the last step.
 
@@ -137,7 +139,7 @@ Check each one before you change a file. Read `package.json` and look for the fi
    | Hono route | `passflow.authenticate` (or `passflow.requireACR(AAL2)`, `passflow.requireFresh(300)`) | same |
    | Fetch-style handler | `const result = await authenticateRequest(verifier, request); if ('response' in result) return result.response;` | same |
 
-   `passflow` is exported by `passflow-express.ts` and `passflow-hono.ts`. Read the claims in a handler with `getAuth(req)` (Express), `getAuth(request)` (Fastify) or `getAuth(c)` (Hono), each imported from the same adapter path. A missing role is a plain 403 with no `WWW-Authenticate`. In Fastify, `passflowPlugin` is registered once per instance; a scope without it uses `createFastifyHooks(verifier)` from `@passflow/node/fastify`, as `assets/examples/fastify-routes.ts` shows.
+   `passflow` is exported by `passflow-express.ts` and `passflow-hono.ts`. Read the claims in a handler with `getAuth(req)` (Express), `getAuth(request)` (Fastify) or `getAuth(c)` (Hono), each imported from the same adapter path. An access token holds the user's tenants and roles only when a claim list names `tenants`: the access-token claim list of the app, or of the registered resource the token is issued for. Without it `claims.tenants` is empty. A missing role is a plain 403 with no `WWW-Authenticate`. In Fastify, `passflowPlugin` is registered once per instance; a scope without it uses `createFastifyHooks(verifier)` from `@passflow/node/fastify`, as `assets/examples/fastify-routes.ts` shows.
 
 5. **Tell the developer.** End with a short message that lists what they still have to do, each as a command or a line to add. Include only the items that apply:
    - **Env values.** If `.env` is missing or a value is empty: run `npx passflow integrate`, or create `.env` with `PASSFLOW_ISSUER=` and `PASSFLOW_AUDIENCE=` from the Passflow portal (the issuer URL, and the client ID of each app whose tokens the API accepts, comma-separated when there are several). Names only in your message, never values.

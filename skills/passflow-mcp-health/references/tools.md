@@ -1,6 +1,6 @@
 # The tools of the Passflow admin MCP
 
-The 20 tools of the Passflow admin MCP server (server v0.141.1). Each action is one admin API route. A client shows each tool with its own prefix, in Claude Code `mcp__passflow__<tool>`.
+The 22 tools of the Passflow admin MCP server. An older server lists fewer tools and actions. Each action is one admin API route. A client shows each tool with its own prefix, in Claude Code `mcp__passflow__<tool>`.
 
 This file is the same in every `passflow-mcp-*` skill. It holds facts only.
 
@@ -8,9 +8,10 @@ This file is the same in every `passflow-mcp-*` skill. It holds facts only.
 
 - `action`: what to do. Required when a tool has several actions.
 - `project`: the project id. Needed when the connection holds several projects; `projects_list` names them. A self-hosted server has one project, `default`.
-- Id arguments: each `{name}` in a path is an argument of that name (`user_id`, `tenant_id`, `app_id`, ...). Letters, digits, `_` and `-`, at most 128 characters. `user_id` takes letters and digits only.
+- Id arguments: each `{name}` in a path is an argument of that name (`user_id`, `tenant_id`, `app_id`, ...). Letters, digits, `_` and `-`, at most 128 characters. `user_id` and `job_id` take letters and digits only, and `index` one to six digits.
 - `query`: an object of query parameters. Only the keys the action lists below.
 - `body`: the admin API's JSON request body, an object or an array. Only on an action marked with a body.
+- `data`: one piece of a file, as standard base64. Only on the `upload_chunk` actions.
 - `confirm`: `true` confirms a confirmed action. Only on a confirmed action; on any other it is an invalid argument.
 
 The answer is the admin API's JSON, as text and as structured content. An error answer is a tool error carrying the admin API's `error.id`.
@@ -22,8 +23,8 @@ Each layer is one OAuth scope. `tools/list` shows only the tools of the layers t
 | Scope | Connect screen | Starts | Tools |
 |---|---|---|---|
 | `mcp` | (always granted) | on | `projects_list`, `project_status`, `stats_read`, `user_activity_read` |
-| `users:read` | View users | on | `users_read`, `tenants_read`, `invites_read` |
-| `users:write` | Change users | off | `users_write`, `user_2fa_recovery`, `tenants_write`, `invites_write` |
+| `users:read` | View users | on | `users_read`, `tenants_read`, `invites_read`, `user_import_read` |
+| `users:write` | Change users | off | `users_write`, `user_2fa_recovery`, `tenants_write`, `invites_write`, `user_import_write` |
 | `settings:read` | View settings | on | `apps_read`, `settings_read`, `webhooks_read`, `connections_read` |
 | `settings:write` | Change settings | off | `apps_write`, `settings_write`, `webhooks_write`, `connections_write`, `services_test` |
 
@@ -66,6 +67,7 @@ Answers `{project, version, settings_errors, storage}`. A part that fails is rep
 |---|---|---|---|---|---|
 | `list` | `GET /users` | `search`, `email`, `skip`, `limit` | | | |
 | `search` | `POST /users/search` | | yes | | |
+| `token_preview` | `POST /apps/{app_id}/token-claims/preview` | | yes | | |
 | `get` | `GET /users/{user_id}` | | | | |
 | `sessions` | `GET /users/{user_id}/sessions` | | | | |
 | `consents` | `GET /users/{user_id}/consents` | | | | |
@@ -76,6 +78,8 @@ Answers `{project, version, settings_errors, storage}`. A part that fails is rep
 | `app_data` | `GET /users/{user_id}/app_data` | | | | |
 | `additional_data` | `GET /users/{user_id}/additional_data` | | | | |
 | `invalidation_status` | `GET /users/{user_id}/invalidation_status` | | | | |
+
+`token_preview` shows, decoded and unsigned, the ID token, the access token and the UserInfo answer an app would give a user: body `{"user_id", "scopes", "resource"}`, where empty `scopes` use the app's `default_scopes` and `resource` is optional. It issues no token, and each preview of a known app and user is logged on the user. It does not run the app's sign-in hook or claims function, so claims those add are missing from it.
 
 ### users_write (users:write)
 
@@ -156,6 +160,36 @@ Invite tokens are not shown.
 | `create` | `POST /invites` | | yes | C | K |
 | `delete` | `DELETE /invites/{invite_id}` | | | C | |
 
+### user_import_read (users:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `jobs` | `GET /connections/{connection_id}/jobs` | | | | |
+| `job` | `GET /connections/{connection_id}/jobs/{job_id}` | | | | |
+| `project_jobs` | `GET /users/import/jobs` | | | | |
+| `project_job` | `GET /users/import/jobs/{job_id}` | | | | |
+
+The user import jobs of a sign-in connection, and with `project_` those that import straight into the project. No row content is shown.
+
+### user_import_write (users:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `create` | `POST /connections/{connection_id}/import` | | yes | | |
+| `reconcile` | `POST /connections/{connection_id}/reconcile` | | yes | | |
+| `upload_chunk` | `PUT /connections/{connection_id}/jobs/{job_id}/chunks/{index}` | | `data` | | |
+| `start` | `POST /connections/{connection_id}/jobs/{job_id}/start` | | | C | |
+| `resume` | `POST /connections/{connection_id}/jobs/{job_id}/resume` | | | C | |
+| `cancel` | `POST /connections/{connection_id}/jobs/{job_id}/cancel` | | | | |
+| `project_create` | `POST /users/import` | | yes | | |
+| `project_reconcile` | `POST /users/reconcile` | | yes | | |
+| `project_upload_chunk` | `PUT /users/import/jobs/{job_id}/chunks/{index}` | | `data` | | |
+| `project_start` | `POST /users/import/jobs/{job_id}/start` | | | C | |
+| `project_resume` | `POST /users/import/jobs/{job_id}/resume` | | | C | |
+| `project_cancel` | `POST /users/import/jobs/{job_id}/cancel` | | | | |
+
+Imports users from a Passflow JSON Lines file, or checks a file against the users already imported. `create` or `reconcile` declares the file, `upload_chunk` sends it in pieces of 262144 bytes (the last may be shorter), `start` runs the job. Every piece passes through the agent, so this suits a file of a few MiB at most.
+
 ### apps_read (settings:read)
 
 | Action | Route | Query | Body | C | K |
@@ -167,8 +201,10 @@ Invite tokens are not shown.
 | `m2m_get` | `GET /m2m-apps/{app_id}` | | | | |
 | `login_style` | `GET /apps/{app_id}/login_style` | | | | |
 | `two_factor_settings` | `GET /apps/{app_id}/2fa-settings` | | | | |
+| `token_function` | `GET /apps/{app_id}/token-function` | | | | |
+| `token_claim_catalogue` | `GET /token-claims/catalogue` | | | | |
 
-`secret` is the one read that is confirmed: it answers a credential.
+`secret` is the one read that is confirmed: it answers a credential. `token_function` answers the app's TypeScript function that adds claims to its tokens, and whether it is enabled. `token_claim_catalogue` lists the claims an app's claim lists may name, with the scope that releases each; it answers while the settings are invalid.
 
 ### apps_write (settings:write)
 
@@ -179,12 +215,15 @@ Invite tokens are not shown.
 | `m2m_update` | `PUT /m2m-apps/{app_id}` | | yes | C | |
 | `set_login_style` | `PUT /apps/{app_id}/login_style` | | yes | C | |
 | `set_two_factor_settings` | `PUT /apps/{app_id}/2fa-settings` | | yes | C | |
+| `set_token_function` | `PUT /apps/{app_id}/token-function` | | yes | C | |
 | `m2m_create` | `POST /m2m-apps` | | yes | C | K |
 | `rotate_secret` | `POST /apps/{app_id}/secret/rotate` | | | C | K |
 | `m2m_rotate_secret` | `POST /m2m-apps/{app_id}/rotate-secret` | | | C | K |
 | `clear_secret` | `DELETE /apps/{app_id}/secrets/{secret_name}` | | | C | |
 | `delete` | `DELETE /apps/{app_id}` | | | C | |
 | `m2m_delete` | `DELETE /m2m-apps/{app_id}` | | | C | |
+
+An app's claim lists are the member `token_claims` of `update`, with the lists `id_token` and `access_token` and the switch `access_token_claims_parameter`. `set_token_function` takes `{"source", "enabled"}`, both required; `update` never changes the function.
 
 ### settings_read (settings:read)
 
@@ -244,8 +283,12 @@ Enterprise sign-in connections (OIDC, SAML). Secrets are not shown.
 |---|---|---|---|---|---|
 | `create` | `POST /connections` | | yes | C | |
 | `update` | `PUT /connections/{connection_id}` | | yes | C | |
+| `import_saml_metadata` | `POST /connections/{connection_id}/saml/metadata` | | yes | C | |
+| `generate_saml_sp_key` | `POST /connections/{connection_id}/saml/sp-key` | | | C | |
 | `verify` | `POST /connections/{connection_id}/verify` | | | C | |
 | `delete` | `DELETE /connections/{connection_id}` | | | C | |
+
+`import_saml_metadata` takes `{"metadata_url"}` or `{"metadata_xml"}` and fills the identity provider's values of a SAML connection. `generate_saml_sp_key` makes Passflow's SP key pair and answers the certificate, never the key.
 
 ### services_test (settings:write)
 

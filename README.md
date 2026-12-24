@@ -2,7 +2,7 @@
 
 Agent skills for Passflow. The sign-in skills add Passflow sign-in to an app: a coding agent reads a skill, copies its files into the app, wires them in and runs the skill's checks. The project admin skills connect an agent to a Passflow server's admin MCP and use it to check, change and audit a project. The same skills work as a Claude Code plugin and through `npx skills`.
 
-**Not released yet:** for the sign-in skills, `@passflow/nextjs`, `@passflow/tanstack-react-start` and `@passflow/node` 0.2.0 are not on npm yet. Until they are, the Next.js and TanStack Start skills cannot install their package, and the Node API and React + Vite skills type-check only against `@passflow/node` 0.2.0. [SDK-SURFACE.md](SDK-SURFACE.md) lists every package call the skills use and its status.
+The packages the sign-in skills install are on npm: `@passflow/node`, `@passflow/react`, `@passflow/nextjs` and `@passflow/tanstack-react-start`. [SDK-SURFACE.md](SDK-SURFACE.md) lists every package call the skills use and its status.
 
 ## The skills
 
@@ -39,7 +39,7 @@ A skill runs on two paths. On the developer's machine (`npx passflow integrate`,
 | `passflow-mcp-manage` | Confirmed changes to users, tenants, invites, apps, settings, webhooks and sign-in connections |
 | `passflow-mcp-activity` | Read-only: a user's activity log and the project's usage statistics |
 
-They need Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage, and admin panel 0.40.0 or newer for the connect screen. Each has `SKILL.md` and `references/`, with `references/tools.md`, the server's 20 tools, the same in all four. They hold no code and no `scripts/`. Write layers start off on the connect screen; a destructive or credential action runs only after the person agrees to that exact call.
+They need Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage, and admin panel 0.40.0 or newer for the connect screen. Each has `SKILL.md` and `references/`, with `references/tools.md`, the server's 22 tools, the same in all four. They hold no code and no `scripts/`. Write layers start off on the connect screen; a destructive or credential action runs only after the person agrees to that exact call.
 
 ## Install
 

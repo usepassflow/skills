@@ -1,6 +1,6 @@
 # Review checklist
 
-What to look at when the person asks for a review of the settings, apps, webhooks and sign-in connections. Each item names the tool and action it is read with, the field, and why it matters. Field names are those of Passflow server v0.141.1.
+What to look at when the person asks for a review of the settings, apps, webhooks and sign-in connections. Each item names the tool and action it is read with, the field, and why it matters. Field names are those of Passflow server v0.141.1; a newer server has more.
 
 Every read here needs View settings (`settings:read`) and settings with no errors. A finding is something to raise with the person, not a fault in itself: they may have meant it. Ask when you cannot tell.
 
@@ -17,7 +17,7 @@ Read with `apps_read list` (the apps, M2M apps left out), then `apps_read get` w
 | `redirect_urls` | Entries for a host the person does not recognise, or a leftover test or staging host on a production app | Codes can go there. |
 | `origins` | A wildcard entry, or a host the person does not recognise | The origins are allowed for CORS and for passkeys. |
 | `registration_allowed`, `invite_only_registration` | `registration_allowed` `true` with `invite_only_registration` `false` on an app meant to be invite-only | Anyone can sign up. |
-| `token_delivery_method` | `cookie` on an app whose front end is on another domain than the server | Cookie delivery fits a same-domain setup. Cross-domain and redirect flows need the JSON body (`json_body`, or empty). |
+| `token_delivery_method`, `cookie_settings` | `cookie` on an app whose users sign in on Passflow's hosted login, whose `origins` hold no exact origin of its pages, or that has `pkce_enabled` `false` with a social or connection sign-in that redirects. `cookie_settings.layout` `parent_domain` | The hosted login does not set the app's cookies: such an app needs the JSON body (`json_body`, or empty). A call with a cookie from an origin the app does not list is refused, and a wildcard does not count. Without PKCE those sign-ins are refused. `parent_domain` sends the access token to every host of the domain; `single_host` (the default) and `sub_zone` are narrower. Only `web` and `bff` apps deliver by cookie. |
 | `sign_in_connection_id` | Set, and the connection it names is not `verified` or not `enabled` (see Sign-in connections) | The app's users sign in only through that connection. |
 | `two_factor_settings` | Read with `apps_read two_factor_settings`. A policy weaker than the person expects | Say what it is; let the person judge. |
 
