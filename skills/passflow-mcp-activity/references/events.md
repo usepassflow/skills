@@ -1,6 +1,6 @@
 # Activity log events
 
-What `user_activity_read list` answers and what its events mean. Event names and data keys are those of Passflow server v0.141.1; those added in v0.167.0 say so, and `token_function_failed` came later. A newer server may log names that are not here: report those as they are.
+What `user_activity_read list` answers and what its events mean. Event names and data keys are those of Passflow server v0.141.1; those added in v0.167.0 say so, and `token_function_failed` came in v0.182.0. A newer server may log names that are not here: report those as they are.
 
 ## The answer
 

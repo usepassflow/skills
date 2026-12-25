@@ -76,7 +76,7 @@ The skills install each package with a line like this one:
 npm install "@passflow/node${PASSFLOW_NODE_VERSION:+@$PASSFLOW_NODE_VERSION}"
 ```
 
-With the variable unset, it installs the latest release. Set it to install an exact version, for example `PASSFLOW_NODE_VERSION=0.2.0`.
+With the variable unset, it installs the latest release. Set it to install an exact version, for example `PASSFLOW_NODE_VERSION=0.4.0`.
 
 | Package | Variable |
 |---|---|

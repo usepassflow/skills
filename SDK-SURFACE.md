@@ -6,11 +6,13 @@ Status:
 
 - **released**: on npm in the version named.
 
+The versions named in the "Released" lines need Passflow server v0.182.0 or newer.
+
 Asset paths are relative to `skills/`.
 
 ## `@passflow/node`
 
-Released: 0.3.0. Node.js 22.12 or newer. Install variable: `PASSFLOW_NODE_VERSION`.
+Released: 0.4.0. Node.js 22.12 or newer. Install variable: `PASSFLOW_NODE_VERSION`.
 
 | Export | Import path | Signature or shape | Status | Used by |
 |---|---|---|---|---|
@@ -39,7 +41,7 @@ With 0.1.3 installed, `passflow-node-api` fails its type-check in two places onl
 
 ## `@passflow/react`
 
-Released: 0.26.2 (with `@passflow/core` 0.32.1, whose exports it re-exports). Install variable: `PASSFLOW_REACT_VERSION`. Read from the published type declarations.
+Released: 0.62.0 (with `@passflow/core` 0.57.0, whose exports it re-exports). Install variable: `PASSFLOW_REACT_VERSION`. Read from the published type declarations.
 
 | Export | Import path | Signature or shape | Status | Used by |
 |---|---|---|---|---|
@@ -59,7 +61,7 @@ Both forms of `withAuth` exist in 0.26.2: the method `usePassflow().withAuth(fet
 
 ## `@passflow/nextjs`
 
-Released: 0.2.0. Next.js 16 or newer, React 19 or newer, Node.js 22.12 or newer. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.3.0. Install variable: `PASSFLOW_NEXTJS_VERSION`. Reads `PASSFLOW_ISSUER`, `PASSFLOW_CLIENT_ID`, `PASSFLOW_CLIENT_SECRET`, `PASSFLOW_SECRET` and `APP_BASE_URL` on first use. Redirects are absolute URLs built on `APP_BASE_URL`, because the Next.js proxy refuses a relative `Location`. `APP_BASE_URL` is an origin only; `npx passflow integrate` refuses a `--base-url` with a path, query or fragment.
+Released: 0.3.0. Next.js 16 or newer, React 19 or newer, Node.js 22.12 or newer. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.4.0. Install variable: `PASSFLOW_NEXTJS_VERSION`. Reads `PASSFLOW_ISSUER`, `PASSFLOW_CLIENT_ID`, `PASSFLOW_CLIENT_SECRET`, `PASSFLOW_SECRET` and `APP_BASE_URL` on first use. Redirects are absolute URLs built on `APP_BASE_URL`, because the Next.js proxy refuses a relative `Location`. `APP_BASE_URL` is an origin only; `npx passflow integrate` refuses a `--base-url` with a path, query or fragment.
 
 Session behaviour, from `@passflow/node/session` and shared with `@passflow/tanstack-react-start`:
 
@@ -81,7 +83,7 @@ The assets are byte-identical to the ones the acceptance suite ran, except `app/
 
 ## `@passflow/tanstack-react-start`
 
-Released: 0.2.0. Peer ranges: `@tanstack/react-start` >=1.169.5 <2 and `@tanstack/react-router` >=1.170.46 <2; tested with Start 1.169.5 and Router 1.170.46. Detection asks for the same floors: `@tanstack/react-start` >=1.169.5 and `@tanstack/react-router` >=1.170.46, both listed. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.3.0. Install variable: `PASSFLOW_TANSTACK_REACT_START_VERSION`. Reads the same five env vars as `@passflow/nextjs`, with the same cookies, sign-out and issuer behaviour (see the session behaviour list above). The middleware's Origin check applies to any request other than GET and HEAD with a `Cookie` header, whatever the cookie's name. The assets are byte-identical to the ones the acceptance suite ran, except `src/lib/server-functions.example.ts` and `src/lib/call-api.example.ts`, which were built and type-checked against the built package.
+Released: 0.3.0. Peer ranges: `@tanstack/react-start` >=1.169.5 <2 and `@tanstack/react-router` >=1.170.46 <2; tested with Start 1.169.5 and Router 1.170.46. Detection asks for the same floors: `@tanstack/react-start` >=1.169.5 and `@tanstack/react-router` >=1.170.46, both listed. ESM only, with a `browser` export condition that resolves to a stub. Depends on `@passflow/node` ^0.4.0. Install variable: `PASSFLOW_TANSTACK_REACT_START_VERSION`. Reads the same five env vars as `@passflow/nextjs`, with the same cookies, sign-out and issuer behaviour (see the session behaviour list above). The middleware's Origin check applies to any request other than GET and HEAD with a `Cookie` header, whatever the cookie's name. The assets are byte-identical to the ones the acceptance suite ran, except `src/lib/server-functions.example.ts` and `src/lib/call-api.example.ts`, which were built and type-checked against the built package.
 
 | Export | Import path | Signature or shape | Status | Used by |
 |---|---|---|---|---|
