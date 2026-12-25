@@ -33,7 +33,7 @@ Tool names are written bare here (`user_activity_read`). A client shows them wit
    - `login_failure` and its `data.reason`.
    - `two_factor_required` with no sign-in after it.
    - `email_verification_required`, `registration_pending`.
-   - `rate_limited`, `anti_bot_failed`, `sign_in_hook_denied`, `sign_in_hook_failed`.
+   - `rate_limited`, `anti_bot_failed`, `sign_in_hook_denied`, `sign_in_hook_failed`, `token_function_failed`.
    - `password_reset_required` or `password_change_forced` on the profile.
    - Nothing at all in the time asked: the attempts never reached the server, or used another account.
 

@@ -1,6 +1,6 @@
 # Status and settings errors
 
-What `project_status` answers, what each settings error means, and where the person fixes it. Facts from Passflow server v0.141.1.
+What `project_status` answers, what each settings error means, and where the person fixes it. Facts from Passflow server v0.141.1; a newer server has more.
 
 ## The answer of `project_status`
 
@@ -31,7 +31,7 @@ What `project_status` answers, what each settings error means, and where the per
 
 The server keeps running on settings that loaded but broke a rule, so an administrator can sign in and fix them. Until then:
 
-- These still answer: `projects_list`, `project_status`, and `settings_read` `get`, `schema` and `oidc`.
+- These still answer: `projects_list`, `project_status`, `settings_read` `get`, `schema` and `oidc`, and, on a server that has it, `apps_read token_claim_catalogue`.
 - Every other read is closed, `settings_read email_templates` included. It answers `error.native.login.config.errors` (HTTP 500). Do not retry it.
 - Every write is refused, after its confirmation.
 - The admin panel stays open, and so does saving the settings from it. The fix is made there.
