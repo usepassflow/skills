@@ -403,7 +403,7 @@ The origin is scheme and host only, plus a port if there is one: no path, no tra
 
 ### Check
 
-The person signs in with Google themselves. `origin_mismatch`: the JavaScript origin is missing; the account picker on the hosted login fails while the redirect sign-in still works. `redirect_uri_mismatch`: the redirect URI is missing, or Google has not applied the client yet.
+The person signs in with Google themselves. `origin_mismatch`: the JavaScript origin is missing; the account picker on the hosted login fails. `redirect_uri_mismatch`: the redirect URI is missing, or Google has not applied the client yet.
 
 ### Admin panel instead
 
