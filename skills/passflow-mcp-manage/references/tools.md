@@ -190,6 +190,8 @@ The user import jobs of a sign-in connection, and with `project_` those that imp
 
 Imports users from a Passflow JSON Lines file, or checks a file against the users already imported. `create` or `reconcile` declares the file, `upload_chunk` sends it in pieces of 262144 bytes (the last may be shorter), `start` runs the job. Every piece passes through the agent, so this suits a file of a few MiB at most.
 
+An import into a connection needs that connection's import mode on (`connections_write` `update`, `modes.import`); with it off Passflow answers `error.api.migration.import_mode_off`. A `reconcile` needs no import mode and writes no user. The `project_` actions need no connection and no import mode, and the users they import get no sign-in connection.
+
 ### apps_read (settings:read)
 
 | Action | Route | Query | Body | C | K |
