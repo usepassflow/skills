@@ -173,7 +173,7 @@ glob_matches() {
 }
 # Files the skills write.
 WRITTEN='src/passflow.ts src/passflow-express.ts src/passflow-fastify.ts src/passflow-hono.ts src/passflow-fetch.ts
-src/passflow.tsx src/use-api.ts src/require-sign-in.tsx src/main.tsx server/passflow.ts server/index.ts server/tsconfig.json
+src/passflow.tsx src/use-api.ts src/main.tsx server/passflow.ts server/index.ts server/tsconfig.json
 lib/passflow.ts proxy.ts middleware.ts src/proxy.ts src/middleware.ts app/account/page.tsx app/api/me/route.ts
 components/auth-links.tsx src/lib/passflow.ts src/app/account/page.tsx src/start.ts src/routes/account.tsx
 src/routes/api/me.ts src/components/auth-links.tsx package.json package-lock.json pnpm-lock.yaml yarn.lock .gitignore'

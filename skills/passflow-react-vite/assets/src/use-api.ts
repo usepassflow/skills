@@ -14,9 +14,9 @@ export function apiUrl(path: string): string {
   return `${apiRoot}${path}`;
 }
 
-// A fetch for the API. It adds `Authorization: Bearer <access token>` to requests for VITE_API_URL's origin
-// (and the page's own origin) only, and refreshes an expired token first. Requests to any other origin, and
-// requests made while signed out, go out without a token. Never add the header by hand.
+// A fetch for the API, for components inside PassflowRoot. It adds `Authorization: Bearer <access token>` to
+// requests for VITE_API_URL's origin (and the page's own origin) only, and refreshes an expired token first.
+// Requests to any other origin go out without a token. Never add the header by hand.
 export function useApi(): FetchLike {
   const passflow = usePassflow();
   return useMemo(() => passflow.withAuth(fetch, { origins: [apiOrigin] }), [passflow]);

@@ -41,19 +41,15 @@ With 0.1.3 installed, `passflow-node-api` fails its type-check in two places onl
 
 ## `@passflow/react`
 
-Released: 0.62.0 (with `@passflow/core` 0.57.0, whose exports it re-exports). Install variable: `PASSFLOW_REACT_VERSION`. Read from the published type declarations.
+Released: 0.67.0 (with `@passflow/core` ^0.59.0, whose exports it re-exports). The assets need 0.67.0 or newer. Install variable: `PASSFLOW_REACT_VERSION`. Read from the published type declarations.
 
 | Export | Import path | Signature or shape | Status | Used by |
 |---|---|---|---|---|
-| `PassflowProvider` | `@passflow/react` | component; props include `url`, `appId`, `scopes` (all optional; with no `url` the SDK falls back to Passflow's cloud, so the asset throws when a value is missing) | released (0.26.2) | `passflow-react-vite/assets/src/passflow.tsx` |
-| `LoginButton` | `@passflow/react` | component; props include `authRedirectOptions: { redirectUrl }` and `postLogoutRedirectUri`. Default redirect URL: the root of the page's origin, from 0.28.0 | released (0.26.2) | `passflow-react-vite/assets/src/passflow.tsx` |
-| `useAuth` | `@passflow/react` | `useAuth(): { isSignedIn: boolean; isLoading: boolean; ... }`. `isLoading` is true only while `getTokens` runs; `isSignedIn` is read from storage on the first render | released (0.26.2) | `passflow-react-vite/assets/src/require-sign-in.tsx` |
-| `usePassflow` | `@passflow/react` | `usePassflow(): Passflow`, the provider's core instance | released (0.26.2) | `passflow-react-vite/assets/src/use-api.ts`; `passflow-react-vite/assets/src/require-sign-in.tsx` |
-| `.withAuth` | method of `Passflow` (`usePassflow()`) | `withAuth(next?: FetchLike, options?: { origins?: readonly string[] }): FetchLike`; adds `Bearer <access token>` (refreshed first when expired) only for the page's own origin and `origins`, and only when the request has no `Authorization` header | released (0.26.2) | `passflow-react-vite/assets/src/use-api.ts` |
-| `.subscribe`, `.unsubscribe` | methods of `Passflow` | `subscribe(subscriber: PassflowSubscriber, events?: PassflowEvent[])` | released (0.26.2) | `passflow-react-vite/assets/src/require-sign-in.tsx` |
-| `PassflowEvent` | `@passflow/react` | enum; `SignIn`, `Error` used | released (0.26.2) | `passflow-react-vite/assets/src/require-sign-in.tsx` |
-| `PassflowSubscriber` (type) | `@passflow/react` | `{ onAuthChange(eventType, payload?): void }` | released (0.26.2) | `passflow-react-vite/assets/src/require-sign-in.tsx` |
-| `FetchLike` (type) | `@passflow/react` | the `fetch` signature | released (0.26.2) | `passflow-react-vite/assets/src/use-api.ts` |
+| `PassflowProvider` | `@passflow/react` | component; props include `url`, `appId`, `scopes` (all optional; with no `url` the SDK falls back to Passflow's cloud, so the asset throws when a value is missing), `signInPage?: 'in-app' \| 'hosted'` (default `'in-app'`) and `redirectUrl?: string` (default `/`). `signInRequired?: boolean` is not passed: its default `true` shows the children only to a signed-in user | released (0.26.2); `signInPage`, `redirectUrl` and `signInRequired` from 0.67.0 | `passflow-react-vite/assets/src/passflow.tsx` |
+| `LoginButton` | `@passflow/react` | component; props include `postLogoutRedirectUri?: string`, a registered redirect URL. Without it a hosted sign-out returns to the address the hosted sign-in came back to | released (0.26.2) | `passflow-react-vite/assets/src/passflow.tsx` |
+| `usePassflow` | `@passflow/react` | `usePassflow(): Passflow`, the provider's core instance; throws outside a provider | released (0.26.2) | `passflow-react-vite/assets/src/use-api.ts` |
+| `.withAuth` | method of `Passflow` (`usePassflow()`) | `withAuth(next?: FetchLike, options?: WithAuthOptions): FetchLike`, where `WithAuthOptions` is `{ origins?: readonly string[] }`; adds `Bearer <access token>` (refreshed first when expired) only for the page's own origin and `origins`, and only when the request has no `Authorization` header | released (0.26.2) | `passflow-react-vite/assets/src/use-api.ts` |
+| `FetchLike` (type) | `@passflow/react` | `(input: RequestInfo \| URL, init?: RequestInit) => Promise<Response>` | released (0.26.2) | `passflow-react-vite/assets/src/use-api.ts` |
 | `withAuth` | `@passflow/react` | free function, same signature as `.withAuth`; binds to the mounted provider's instance when called and throws outside one | released (0.26.2) | not used by an asset |
 | style sheet | `@passflow/react/dist/style.css` | CSS import | released (0.26.2) | `passflow-react-vite/assets/src/passflow.tsx` |
 
@@ -119,7 +115,6 @@ Each line is a gap in a package that an asset covers today. When the package clo
 
 | Workaround | Asset | Why | Drop when |
 |---|---|---|---|
-| `LoginButton` gets `authRedirectOptions={{ redirectUrl: appRoot }}` and `postLogoutRedirectUri={appRoot}`, where `appRoot` is the app's root URL | `passflow-react-vite/assets/src/passflow.tsx` | The button's default return is the root of the origin, which is not the app's root when the app is served under a sub-path, and the sign-out return has no such default | `@passflow/react` defaults both to a URL that provisioning registers |
 | The module throws at load when `VITE_PASSFLOW_URL` or `VITE_PASSFLOW_APP_ID` is missing | `passflow-react-vite/assets/src/passflow.tsx` | `PassflowProvider` takes both as optional, and with no `url` it falls back to Passflow's cloud instead of failing | `PassflowProvider` refuses a missing `url` or `appId` itself |
 
-Dropped: the `cors` options parameter of `passflowCors` in `passflow-node-api/assets/src/express-cors.ts`, `fastify-cors.ts` and `hono-cors.ts` was widened with `& { exposedHeaders?: … }`. `@passflow/node` 0.2.0's `exposeChallengeHeader` accepts `CorsOptions`, `FastifyCorsOptions` and Hono's options as they are, including `undefined` and read-only lists, so the assets now take the plain options type.
+Dropped: the `cors` options parameter of `passflowCors` in `passflow-node-api/assets/src/express-cors.ts`, `fastify-cors.ts` and `hono-cors.ts` was widened with `& { exposedHeaders?: … }`. `@passflow/node` 0.2.0's `exposeChallengeHeader` accepts `CorsOptions`, `FastifyCorsOptions` and Hono's options as they are, including `undefined` and read-only lists, so the assets now take the plain options type. `authRedirectOptions` on `LoginButton` in `passflow-react-vite/assets/src/passflow.tsx`: from `@passflow/react` 0.67.0 the provider starts the sign-in, and its `redirectUrl` says where that comes back.
