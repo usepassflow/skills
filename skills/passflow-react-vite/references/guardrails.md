@@ -14,8 +14,8 @@ This stack keeps the user's tokens in browser storage. That is how `@passflow/re
 ## 2. The API checks the token on every protected route
 
 - **Rule:** each API route that returns or changes private data has `authenticate` on it (Express, Hono) or a `preHandler` of `app.passflow.authenticate` (Fastify).
-- **Why:** `RequireSignIn` only hides part of a page. The API is reachable without the SPA, by anyone with `curl`.
-- **Instead:** put the check on the route itself, or on a router or Fastify scope that holds only protected routes. Treat `RequireSignIn` as layout, never as access control.
+- **Why:** `PassflowRoot` only hides pages. The API is reachable without the SPA, by anyone with `curl`.
+- **Instead:** put the check on the route itself, or on a router or Fastify scope that holds only protected routes. Treat `PassflowRoot` as layout, never as access control.
 - **Checked:** `verify.sh run` calls the protected route with no token and with an invalid token, and expects 401 both times.
 
 ## 3. `PASSFLOW_AUDIENCE` is the SPA app's client ID
@@ -36,7 +36,7 @@ This stack keeps the user's tokens in browser storage. That is how `@passflow/re
 
 - **Rule:** the API checks every access token with the verifier from `createVerifier`, through the framework adapter. The SPA never decodes a token to decide anything.
 - **Why:** decoding is not verifying. A decoded token has no signature, issuer, audience or expiry check, and anyone can write one that decodes.
-- **Instead:** no `jwt-decode`, no `jsonwebtoken`, no `atob(...)` or base64 `Buffer.from` on a token. In the SPA use `useAuth().isSignedIn`; in the API read claims with `getAuth(...)` after the middleware ran.
+- **Instead:** no `jwt-decode`, no `jsonwebtoken`, no `atob(...)` or base64 `Buffer.from` on a token. In the SPA, a component inside `PassflowRoot` always has a signed-in user; in the API read claims with `getAuth(...)` after the middleware ran.
 - **Checked:** `verify.sh static` (guardrails) fails on `jwt-decode`, `jsonwebtoken`, `jwtDecode(`, and on `atob(` or a base64 `Buffer.from` in files that handle tokens.
 
 ## 6. CORS first, the SPA's origin only, `WWW-Authenticate` exposed

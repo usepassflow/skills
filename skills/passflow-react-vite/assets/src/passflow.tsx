@@ -9,21 +9,28 @@ if (!passflowUrl || !passflowAppId) {
   throw new Error('VITE_PASSFLOW_URL and VITE_PASSFLOW_APP_ID must be set in .env.local');
 }
 
-// One Passflow client for the whole app. Wrap the root component in it, in src/main.tsx.
+// Shows its children only to a signed-in user. Anybody else goes to the hosted sign-in and comes back to the page
+// they asked for. It hides pages; the API's token check is what protects data. Mount one per page.
+// `redirectUrl` is where the hosted sign-in comes back: a registered redirect URL of the app, on a page inside
+// PassflowRoot, because the provider there finishes the sign-in.
 // `offline` asks for a refresh token, which an app with offline on gets, so a reload keeps the user signed in.
-// `openid` turns on the ID token, and `email` releases the user's email into it. The signed-in button shows it when the user has one.
-export function PassflowRoot({ children }: { children: ReactNode }) {
+// `openid` turns on the ID token, and `email` releases the user's email into it, for AccountButton to show.
+export function PassflowRoot({ children, redirectUrl = '/' }: { children: ReactNode; redirectUrl?: string }) {
   return (
-    <PassflowProvider url={passflowUrl} appId={passflowAppId} scopes={['offline', 'openid', 'email']}>
+    <PassflowProvider
+      url={passflowUrl}
+      appId={passflowAppId}
+      scopes={['offline', 'openid', 'email']}
+      signInPage="hosted"
+      redirectUrl={redirectUrl}
+    >
       {children}
     </PassflowProvider>
   );
 }
 
-// Signed out it reads "Sign in" and opens the hosted sign-in; signed in it shows the user and signs out.
-// Sign-in and sign-out return to the app's root URL, which is a registered redirect URL of the app.
-// The button's own default is the root of the origin, which is not the app's root under a sub-path.
+// Shows who is signed in, by email when the user has one; a click signs out. Only inside PassflowRoot, so there is
+// always a user. After the sign-out the browser comes back to the app's root, a registered redirect URL.
 export function AccountButton() {
-  const appRoot = new URL(import.meta.env.BASE_URL, window.location.origin).href;
-  return <LoginButton authRedirectOptions={{ redirectUrl: appRoot }} postLogoutRedirectUri={appRoot} />;
+  return <LoginButton postLogoutRedirectUri={`${window.location.origin}/`} />;
 }

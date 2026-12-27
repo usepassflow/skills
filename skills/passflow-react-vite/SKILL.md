@@ -29,7 +29,7 @@ Every other step uses only reading and writing files, so it is the same on both 
 Check each one before you change a file. Read the `package.json` files and look for the files named below with Glob (Grep for a line inside one). If one fails, stop and tell the user why.
 
 1. **Stack.** The root `package.json` lists both `vite` and `react` in `dependencies` or `devDependencies`, and lists neither `next` nor `@tanstack/react-start`. If it lists `next`, or `@tanstack/react-start` together with `@tanstack/react-router`, use that stack's Passflow skill instead. If that stack's version rule fails (Next.js older than 16; TanStack Start older than 1.169.5 or TanStack Router older than 1.170.46; or a range that cannot be compared), stop: the project is refused, not handled as a React + Vite app.
-2. **A single-page app.** If the root `package.json` lists a framework that renders React on a server (`@tanstack/react-start` without `@tanstack/react-router`, `@react-router/dev`, `@remix-run/dev`, `vike`, `vite-plugin-ssr`, `waku`, `astro`, `rakkasjs`), stop: this skill is for a single-page app only.
+2. **A single-page app.** If the root `package.json` lists a framework that renders React on a server (`@tanstack/react-start` without `@tanstack/react-router`, `@react-router/dev`, `@remix-run/dev`, `vike`, `vite-plugin-ssr`, `waku`, `astro`, `rakkasjs`), stop: this skill is for a single-page app only. If the app uses a hash router (`HashRouter`, `createHashRouter`), stop too: `PassflowProvider` needs the routes in the path.
 3. **An existing API.** The root `package.json`, or the `package.json` of an `api/` or `server/` folder, lists `express`, `fastify` or `hono`. If none does, stop and tell the user: "add an API first". Do not create one.
 4. **Node.js 22.12 or newer.** On the developer's machine, check `node --version`. In a Passflow GitHub App run, the runner checks for Node.js 22.12 or newer; you do not.
 5. **Package manager.** Look at the project root, which takes only `package.json` and a Glob for the lockfiles:
@@ -49,7 +49,7 @@ Check each one before you change a file. Read the `package.json` files and look 
    | `VITE_API_URL` | SPA | The API's origin as the browser calls it. |
    | `PASSFLOW_ISSUER` | API | The same issuer URL as `VITE_PASSFLOW_URL`. |
    | `PASSFLOW_AUDIENCE` | API | The SPA app's client ID: the same value as `VITE_PASSFLOW_APP_ID`. A comma-separated list when the API also accepts other apps' tokens. |
-   | `APP_BASE_URL` | API | The SPA's origin, for example `http://localhost:5173`, with no path, query or fragment: an SPA served under a sub-path is not supported, and `npx passflow integrate` refuses a `--base-url` with a path. It is the origin the API's CORS allows. |
+   | `APP_BASE_URL` | API | The SPA's origin, for example `http://localhost:5173`, with no path, query or fragment: an SPA served under a sub-path is not supported, and `npx passflow integrate` refuses a `--base-url` with a path. It is on `https` or localhost: on any other plain `http` address the hosted sign-in cannot start. It is the origin the API's CORS allows. |
 
    - `PASSFLOW_AUDIENCE` is the SPA app's client ID, because the access tokens the SPA gets carry `aud = [app ID]`. Never invent an audience string such as `api`: every token would then get 401.
    - When the API also accepts the access tokens of other Passflow apps, `PASSFLOW_AUDIENCE` is a comma-separated list of client IDs (`spa-id,other-id`) that includes the SPA's. Each entry is an app's client ID, never an invented string. Every app in the list gets the same access to the API.
@@ -58,11 +58,13 @@ Check each one before you change a file. Read the `package.json` files and look 
    - If `.env.local` is missing or a value is empty, do not invent values: carry on with the code, and the last step tells the developer how to get them.
    - In a Passflow GitHub App run there is no `.env.local`: that is expected. Do not look for its values.
    - A committed `.env.local`: on the developer's machine, check with `git ls-files --error-unmatch .env.local`. If it succeeds, git tracks the file: stop. Tell the user to run `git rm --cached .env.local`, commit, and add `.env.local` to `.gitignore`. In a Passflow GitHub App run, the service refuses a repository with a committed `.env`, `.env.local` or `.env.*.local` before you start, so there is nothing to check.
-7. **App settings in Passflow.** The SPA app is of type `spa` with PKCE. Its redirect URLs include the SPA's root URL (`APP_BASE_URL` followed by `/`), and its allowed origins include the SPA's origin. An app the Passflow CLI or service created has both. For an app made by hand, the last step tells the developer to add them; sign-in fails with "redirect_uri not registered" without the first and at the token call without the second.
+7. **App settings in Passflow.** The SPA app is of type `spa` with PKCE. Its redirect URLs include the SPA's root URL (`APP_BASE_URL` followed by `/`), and its allowed origins include the SPA's origin. An app the Passflow CLI or service created has both. For an app made by hand, the last step tells the developer to add them; sign-in fails with "redirect_uri not registered" without the first and at the token call without the second. When `/` is a public page, the app needs one more redirect URL (step 5).
 
 ## Steps
 
 1. **Install the packages.** `@passflow/react` goes into the SPA's `package.json`. `@passflow/node` goes into the API's: the root one when the API lives in the same package, else the API folder's. Install nothing else.
+
+   `@passflow/react` must be 0.67.0 or newer: `signInPage` in the asset exists only from there. Update an older version that the project or `PASSFLOW_REACT_VERSION` has, with `@passflow/react@latest` in the install line: without a version, npm keeps the installed one. In a Passflow GitHub App run the service picks the version: if it is older, stop and report it.
 
    In a Passflow GitHub App run, call `add_passflow_package({ name: "@passflow/react" })` and `add_passflow_package({ name: "@passflow/node" })`. Each runs the detected package manager's add in the project root with lifecycle scripts off. The service pins the version, and the tool adds that exact version. Do not edit a `package.json` or a lockfile by hand. If one returns a non-zero exit code, stop and report its tail. When the API has its own `package.json` in a folder (`api/` or `server/`), stop before you copy anything, and tell the user that this layout needs the developer's machine (`npx passflow integrate`): the service refuses a change to a `package.json` or lockfile that is not at the repository root.
 
@@ -88,7 +90,8 @@ Check each one before you change a file. Read the `package.json` files and look 
    |---|---|---|
    | `assets/src/passflow.tsx` | `src/passflow.tsx` | Nothing. It also imports `@passflow/react/dist/style.css`. |
    | `assets/src/use-api.ts` | `src/use-api.ts` | Nothing. |
-   | `assets/src/require-sign-in.tsx` | `src/require-sign-in.tsx` | Nothing. |
+
+   When the app already has this skill's older files, delete `src/require-sign-in.tsx` and remove its `RequireSignIn` wrappers. In a Passflow GitHub App run you cannot delete a file, so name it in your summary.
 
    JavaScript project (no `tsconfig.json`): save them as `.jsx` and `.js`, and remove everything that is TypeScript only: type annotations, `import type ...` lines and `type` names inside an import list.
 
@@ -109,31 +112,24 @@ Check each one before you change a file. Read the `package.json` files and look 
    - JavaScript or CommonJS API: as for the SPA, remove what is TypeScript only; for CommonJS turn each `import` into `require` and each `export` into a `module.exports` entry. The package ships CommonJS too.
    - **`/api/me`.** The framework assets add `GET /api/me`, which `verify.sh run` calls. Look at the API's routes first (Grep for `/api/me`). If it already has `/api/me`, do not add a second one: protect its handler in place (step 7), or change only the path string in the copied asset to an unused one such as `/api/passflow/me`, and pass that path to `verify.sh run --api`.
 
-5. **Wire the SPA.** In `src/main.tsx`, wrap the root component in `PassflowRoot`:
+5. **Wire the SPA.** `PassflowRoot` shows its children only to a signed-in user. Anybody else goes to the hosted sign-in at once and comes back to the page they asked for, with its query and fragment. Read the app's routes, then pick the case. Never put a public page inside `PassflowRoot`.
 
-   ```tsx
-   import { PassflowRoot } from './passflow';
+   - **The whole app is private.** Wrap the root component in `src/main.tsx`:
+     ```tsx
+     <PassflowRoot>
+       <App />
+     </PassflowRoot>
+     ```
+   - **The app has pages for everybody** (a landing page, pricing). Wrap only the private part, for example the layout or route element of the private pages. A link to a private page is the way to sign in. The sign-in must come back to a page inside `PassflowRoot`, because the provider there finishes it. So when `/` is public, name a private page that opens by its address, `<PassflowRoot redirectUrl="/dashboard">`, the same one wherever the app uses `PassflowRoot`, and have the developer register its full address (step 8).
 
-   createRoot(document.getElementById('root')!).render(
-     <StrictMode>
-       <PassflowRoot>
-         <App />
-       </PassflowRoot>
-     </StrictMode>,
-   );
-   ```
+   Only one `PassflowRoot` may be on a page. Add no sign-in page, no guard that checks for a session and no code that waits for one, and remove those an earlier Passflow setup added. Inside `PassflowRoot` the provider keeps `/signin`, `/signup`, `/invitation` and the other addresses of its sign-in screens: an app page at one of them never shows there.
 
-   Then use the three pieces where the app needs them:
-
-   | Place | Use |
+   | Place, inside `PassflowRoot` only | Use |
    |---|---|
-   | The header or nav: sign-in and sign-out | `<AccountButton />` from `./passflow` |
-   | A page or part only a signed-in user sees | `<RequireSignIn>…</RequireSignIn>` from `./require-sign-in` |
+   | The header or nav: who is signed in, and sign-out | `<AccountButton />` from `./passflow` |
    | A component that calls the API | `const api = useApi();` then `await api(apiUrl('/api/me'))`, both from `./use-api` |
 
-   `RequireSignIn` renders nothing until the first session check ends, then its children when a user is signed in, else the sign-in button. `useApi()` adds the token for `VITE_API_URL`'s origin only: it returns `passflow.withAuth(fetch, { origins: [apiOrigin] })`, where `passflow` is `usePassflow()`. Never add an `Authorization` header by hand, and never read the token yourself.
-
-   Sign-in and sign-out return to the app's root URL, because that is the redirect URL the app has registered. A user who signs in from a deeper page lands on the root.
+   Outside `PassflowRoot` both throw. `useApi()` adds the token for `VITE_API_URL`'s origin only: it returns `passflow.withAuth(fetch, { origins: [apiOrigin] })`, where `passflow` is `usePassflow()`. Never add an `Authorization` header by hand, and never read the token yourself. A sign-out comes back to the app's root URL: the public page there, or the sign-in again.
 
 6. **Wire the API.** CORS first, then the routes, on the existing instance (`app`).
 
@@ -178,7 +174,7 @@ Check each one before you change a file. Read the `package.json` files and look 
    - **Env values.** If `.env.local` is missing or a value is empty: run `npx passflow integrate`, or copy `.env.example` to `.env.local` and fill in the names from the table in precondition 6 (from the Passflow portal). Set `VITE_API_URL` to the API's origin. Names only in your message, never values.
    - **Loading `.env.local` in the API.** If the API does not read it already (dotenv, `--env-file`, its framework): start it with `--env-file-if-exists=.env.local` (`../.env.local` from a separate API folder), for example `node --env-file-if-exists=.env.local --experimental-strip-types server/index.ts` for TypeScript run as it is. Vite reads the `VITE_` names from the same file for the SPA.
    - **CORS package.** If it is missing: `npm install cors` (plus `npm install -D @types/cors` in a TypeScript API) for Express, or `npm install @fastify/cors` for Fastify, in the API's package and written for its package manager. Then copy the CORS asset and add the one line from step 6, before the routes.
-   - **App settings.** For an app made by hand: add `<APP_BASE_URL's origin>/` to its redirect URLs and the origin to its allowed origins (precondition 7).
+   - **App settings.** For an app made by hand: add `<APP_BASE_URL's origin>/` to its redirect URLs and the origin to its allowed origins (precondition 7). For any app, when `PassflowRoot` has a `redirectUrl`: add its full address too, such as `<origin>/dashboard`.
    - If they want Sign in with Google: their Google OAuth client (Web application) needs Authorized redirect URIs `https://<passflow host>/callback/federated/google`, and for Google's account picker also Authorized JavaScript origins `https://<passflow host>`, where `<passflow host>` is the host of `VITE_PASSFLOW_URL` (the same as `PASSFLOW_ISSUER`); with a custom domain live, that domain in both entries. The picker is on by default only on a server before v0.194.0; entering the origin anyway is harmless. On your own server the host is the one in `PASSFLOW_HOST_NAME`, or `general.host` when that is empty. When the Google credential in Passflow has a `redirect_uri`, register exactly that address as the redirect URI in place of the one above; the JavaScript origin stays the host that shows the hosted login. Then the client ID and secret go into Passflow (see Troubleshooting, Sign in with Google).
    - **Run and check.** The SPA with `npm run dev`, the API with its own start command, side by side. Then `bash <skill>/scripts/verify.sh run` with the API stopped (it starts its own copy), plus `--api <path>` when the route is not `/api/me`.
    - In a Passflow GitHub App run, say also which of `run_typecheck()` and `run_build()` passed, and name the route path in your final summary when it is not `/api/me`. The summary goes into the draft PR's description, which tells the developer to run `verify.sh run --api <path>` before merging.
@@ -219,9 +215,12 @@ Each check prints `PASS`, `FAIL` or `SKIP` (a check that does not apply, such as
 ## Troubleshooting
 
 - **The page is blank and the console says `VITE_PASSFLOW_URL and VITE_PASSFLOW_APP_ID must be set in .env.local`** (or `VITE_API_URL`). The value was missing when Vite started or built. Fill in `.env.local`, then restart `npm run dev` or build again.
-- **Passflow shows "redirect_uri not registered for this client".** The app's redirect URLs lack the SPA's root URL, or the SPA runs on another origin or port than `APP_BASE_URL`. Add `<origin>/` to the app's redirect URLs, or open the SPA on the registered origin.
+- **Passflow shows "redirect_uri not registered for this client".** The app's redirect URLs lack the SPA's root URL or the full address of `PassflowRoot`'s `redirectUrl`, or the SPA runs on another origin or port than `APP_BASE_URL`. Add the address to the app's redirect URLs, or open the SPA on the registered origin.
+- **A public page asks for a sign-in.** It is inside `PassflowRoot`. Wrap only the private part (step 5).
+- **After the sign-in a public page shows, with `?code=` in its address, and nobody is signed in.** The sign-in came back to a page outside `PassflowRoot`. Give it a private page as `redirectUrl` (step 5).
+- **The page says "This service is not set up correctly. Contact its administrator."** The SPA is open on a plain `http` address that is not localhost, or its Passflow app has a client secret or delivers its tokens in cookies. The browser console has the reason, in a line that starts with `[passflow]`.
 - **Every API call gets 401 `invalid_token`.** `PASSFLOW_AUDIENCE` is not, or does not include, the SPA app's client ID, or `PASSFLOW_ISSUER` differs from the token's `iss` (a trailing slash counts). `PASSFLOW_ISSUER` must equal `VITE_PASSFLOW_URL`, and `PASSFLOW_AUDIENCE` must be or include `VITE_PASSFLOW_APP_ID`.
-- **The API call has no `Authorization` header.** The request did not go through `useApi()`, its URL is not on `VITE_API_URL`'s origin, or no user is signed in.
+- **The API call has no `Authorization` header.** The request did not go through `useApi()`, or its URL is not on `VITE_API_URL`'s origin.
 - **The browser reports a CORS error.** `APP_BASE_URL` does not match the origin the SPA runs on, CORS is mounted after the routes, or the API has no CORS at all. See step 6.
 - **`TypeError: [passflow] issuer must be a non-empty string` when the API starts.** The API did not load `.env.local`. See step 8.
 - **`verify.sh run` refuses: something already listens on the port.** The API (or another server) is running there. Stop it, or pass a free `--port`.
