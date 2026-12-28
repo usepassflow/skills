@@ -21,7 +21,6 @@ export function PassflowRoot({ children, redirectUrl = '/' }: { children: ReactN
       url={passflowUrl}
       appId={passflowAppId}
       scopes={['offline', 'openid', 'email']}
-      signInPage="hosted"
       redirectUrl={redirectUrl}
     >
       {children}
