@@ -381,10 +381,10 @@ Google has no API to create or edit OAuth clients. The person makes the client i
 
 | Google field | Value | Passflow address | Custom domain |
 |---|---|---|---|
-| Authorized JavaScript origins (only for the account picker) | `https://<passflow host>` | `https://acme-x1y2.passflow.cloud` | `https://auth.acme.com` |
-| Authorized redirect URIs (always) | `https://<passflow host>/callback/federated/google` | `https://acme-x1y2.passflow.cloud/callback/federated/google` | `https://auth.acme.com/callback/federated/google` |
+| Authorized JavaScript origins | `https://<passflow host>` | `https://acme-x1y2.passflow.cloud` | `https://auth.acme.com` |
+| Authorized redirect URIs | `https://<passflow host>/callback/federated/google` | `https://acme-x1y2.passflow.cloud/callback/federated/google` | `https://auth.acme.com/callback/federated/google` |
 
-The origin is scheme and host only, plus a port if there is one: no path, no trailing slash. Only Google's account picker on the hosted login needs it; entering it anyway is harmless. Enter it for a server before v0.194.0, where the picker is on by default. From v0.194.0 on, Google's own page is the default. The picker then appears only when an admin set `federated_credentials.google.redirect_only: false`, or switched "Always use Google's own sign-in page" off in the admin panel. Google shows the client secret once, and may take 5 minutes to a few hours to apply a new client.
+The origin is scheme and host only, plus a port if there is one: no path, no trailing slash. Google's account picker on the hosted login needs it, and the picker is on by default: without the origin, Google refuses the picker and the sign-in fails. Enter it on servers v0.194.0 to v0.195.5 too, where the picker is off until an admin turns it on. A person who cannot change the Google client saves `federated_credentials.google.redirect_only: true` instead (server v0.192.0 or newer), or switches "Always use Google's own sign-in page" on in the admin panel. Google shows the client secret once, and may take 5 minutes to a few hours to apply a new client.
 
 ### Save the client ID and secret
 
@@ -403,7 +403,7 @@ The origin is scheme and host only, plus a port if there is one: no path, no tra
 
 ### Check
 
-The person signs in with Google themselves. `origin_mismatch`: the account picker is on and the JavaScript origin is missing. Two fixes: add the origin in Google, or go back to Google's own page. For the second, on server v0.192.0 or newer, save the `federated_credentials` section as above with google `redirect_only` set to `true`, or switch "Always use Google's own sign-in page" on in the admin panel; choose it when the person cannot change the Google client. `redirect_uri_mismatch`: the redirect URI is missing, or Google has not applied the client yet.
+The person signs in with Google themselves. `origin_mismatch`: the JavaScript origin is missing, and Google's account picker needs it. Two fixes: add the origin in Google, or go back to Google's own page. For the second, on server v0.192.0 or newer, save the `federated_credentials` section as above with google `redirect_only` set to `true`, or switch "Always use Google's own sign-in page" on in the admin panel; choose it when the person cannot change the Google client. `redirect_uri_mismatch`: the redirect URI is missing, or Google has not applied the client yet.
 
 ### Admin panel instead
 
