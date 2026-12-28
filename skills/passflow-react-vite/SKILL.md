@@ -64,7 +64,7 @@ Check each one before you change a file. Read the `package.json` files and look 
 
 1. **Install the packages.** `@passflow/react` goes into the SPA's `package.json`. `@passflow/node` goes into the API's: the root one when the API lives in the same package, else the API folder's. Install nothing else.
 
-   `@passflow/react` must be 0.67.0 or newer: `signInPage` in the asset exists only from there. Update an older version that the project or `PASSFLOW_REACT_VERSION` has, with `@passflow/react@latest` in the install line: without a version, npm keeps the installed one. In a Passflow GitHub App run the service picks the version: if it is older, stop and report it.
+   `@passflow/react` must be 0.69.0 or newer: from there the provider sends a signed-out user to the hosted sign-in by default, and the asset relies on that. Update an older version that the project or `PASSFLOW_REACT_VERSION` has, with `@passflow/react@latest` in the install line: without a version, npm keeps the installed one. In a Passflow GitHub App run the service picks the version: if it is older, stop and report it.
 
    In a Passflow GitHub App run, call `add_passflow_package({ name: "@passflow/react" })` and `add_passflow_package({ name: "@passflow/node" })`. Each runs the detected package manager's add in the project root with lifecycle scripts off. The service pins the version, and the tool adds that exact version. Do not edit a `package.json` or a lockfile by hand. If one returns a non-zero exit code, stop and report its tail. When the API has its own `package.json` in a folder (`api/` or `server/`), stop before you copy anything, and tell the user that this layout needs the developer's machine (`npx passflow integrate`): the service refuses a change to a `package.json` or lockfile that is not at the repository root.
 
@@ -122,7 +122,7 @@ Check each one before you change a file. Read the `package.json` files and look 
      ```
    - **The app has pages for everybody** (a landing page, pricing). Wrap only the private part, for example the layout or route element of the private pages. A link to a private page is the way to sign in. The sign-in must come back to a page inside `PassflowRoot`, because the provider there finishes it. So when `/` is public, name a private page that opens by its address, `<PassflowRoot redirectUrl="/dashboard">`, the same one wherever the app uses `PassflowRoot`, and have the developer register its full address (step 8).
 
-   Only one `PassflowRoot` may be on a page. Add no sign-in page, no guard that checks for a session and no code that waits for one, and remove those an earlier Passflow setup added. Inside `PassflowRoot` the provider keeps `/signin`, `/signup`, `/invitation` and the other addresses of its sign-in screens: an app page at one of them never shows there.
+   Only one `PassflowRoot` may be on a page. Add no sign-in page, no guard that checks for a session and no code that waits for one, and remove those an earlier Passflow setup added. Inside `PassflowRoot` the provider keeps `/signin`, `/signup`, `/forgot-password`, `/password/reset` and `/invitation` for the hosted sign-in: an app page at one of them never shows there.
 
    | Place, inside `PassflowRoot` only | Use |
    |---|---|
