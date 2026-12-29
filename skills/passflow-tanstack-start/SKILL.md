@@ -53,7 +53,7 @@ Check each one before you change a file. Every check reads files with Read, Glob
 ## Steps
 
 1. **Install the package.**
-   - *On the developer's machine:* use the project's package manager. The line installs the newest patch release of the tested minor version: 0.3.0 or a later 0.3 release. With `PASSFLOW_TANSTACK_REACT_START_VERSION` set, it installs exactly the version that the variable names. Run the line as it is, and do not install `latest` or another minor version:
+   - *On the developer's machine:* use the project's package manager. The line installs the newest patch release of one minor version: 0.3.0 or a later 0.3 release. With `PASSFLOW_TANSTACK_REACT_START_VERSION` set, it installs exactly the version that the variable names. Run the line as it is, and do not install `latest` or another minor version:
 
      ```sh
      npm install "@passflow/tanstack-react-start@${PASSFLOW_TANSTACK_REACT_START_VERSION:-^0.3.0}"

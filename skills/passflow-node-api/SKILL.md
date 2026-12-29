@@ -48,7 +48,7 @@ Check each one before you change a file. Read `package.json` and look for the fi
 
 1. **Install the package.** Install nothing else.
 
-   On the developer's machine, use the project's package manager. The line installs the newest patch release of the tested minor version: 0.4.1 or a later 0.4 release. With `PASSFLOW_NODE_VERSION` set, it installs exactly the version that the variable names. Run the line as it is, and do not install `latest` or another minor version:
+   On the developer's machine, use the project's package manager. The line installs the newest patch release of one minor version: 0.4.1 or a later 0.4 release. With `PASSFLOW_NODE_VERSION` set, it installs exactly the version that the variable names. Run the line as it is, and do not install `latest` or another minor version:
 
    ```sh
    npm install "@passflow/node@${PASSFLOW_NODE_VERSION:-^0.4.1}"

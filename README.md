@@ -76,7 +76,7 @@ The skills install each package with a line like this one:
 npm install "@passflow/node@${PASSFLOW_NODE_VERSION:-^0.4.1}"
 ```
 
-The line installs the newest patch release of the minor version the skill was tested with: here 0.4.1 or a later 0.4 release. The version in the line is raised for a new minor version, or for a fix that a skill needs. Set the variable to install one exact version, for example `PASSFLOW_NODE_VERSION=0.4.0`. No line installs `latest`.
+The line installs the newest patch release of one minor version: here 0.4.1 or a later 0.4 release. The version in the line is raised for a new minor version, or for a fix that a skill needs. Set the variable to install one exact version, for example `PASSFLOW_NODE_VERSION=0.4.0`. No line installs `latest`.
 
 | Package | Variable |
 |---|---|
