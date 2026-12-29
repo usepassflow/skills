@@ -34,7 +34,7 @@ A skill runs on two paths. On the developer's machine (`npx passflow integrate`,
 
 | Skill | For |
 |---|---|
-| `passflow-mcp-connect` | Connect an MCP client to a Passflow server's admin MCP, pick the layers, reconnect, disconnect |
+| `passflow-mcp-connect` | Connect an MCP client to a Passflow server's admin MCP, pick the layers, write Claude Code's permission rules, reconnect, disconnect |
 | `passflow-mcp-health` | Read-only: version, settings errors, storage, a review of settings, apps, webhooks and sign-in connections |
 | `passflow-mcp-manage` | Confirmed changes to users, tenants, invites, apps, settings, webhooks and sign-in connections |
 | `passflow-mcp-activity` | Read-only: a user's activity log and the project's usage statistics |
