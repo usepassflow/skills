@@ -24,7 +24,7 @@ What `project_status` answers, what each settings error means, and where the per
 ## `errors` and `field_errors`
 
 - `errors` is a list of strings, one per start-up error. A settings error shows in full, in the request's language.
-- `field_errors` lists the errors that are about one field. `field` is the field's JSON path in the settings, as `settings_read get` shows them, with list indexes as numbers: `storage.auth.sql`, `security.refresh_reuse_interval`, `user_activity_log.loggers.1.retention_days`, `migrations.1.sql.type`, `external_services.email_service.mailgun`. The same error is also in `errors`.
+- `field_errors` lists the errors that are about one field. `field` is the field's JSON path in the settings, as `settings_read get` shows them, with list indexes as numbers: `storage.login.sql`, `security.refresh_reuse_interval`, `user_activity_log.loggers.1.retention_days`, `migrations.1.sql.type`, `external_services.email_service.mailgun`. The same error is also in `errors`.
 - Any start-up error that is not a settings error shows once as `the settings could not be read; see the server log`. So do settings that could not be read at all. Its real text can name a path, a host or an account, so it stays in the server log. Ask the person to read the log.
 
 ## While the settings have errors
