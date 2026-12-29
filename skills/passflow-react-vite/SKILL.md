@@ -68,18 +68,18 @@ Check each one before you change a file. Read the `package.json` files and look 
 
    In a Passflow GitHub App run, call `add_passflow_package({ name: "@passflow/react" })` and `add_passflow_package({ name: "@passflow/node" })`. Each runs the detected package manager's add in the project root with lifecycle scripts off. The service pins the version, and the tool adds that exact version. Do not edit a `package.json` or a lockfile by hand. If one returns a non-zero exit code, stop and report its tail. When the API has its own `package.json` in a folder (`api/` or `server/`), stop before you copy anything, and tell the user that this layout needs the developer's machine (`npx passflow integrate`): the service refuses a change to a `package.json` or lockfile that is not at the repository root.
 
-   On the developer's machine, use the project's package manager. Each line installs one exact version: `@passflow/react` 0.72.3 and `@passflow/node` 0.4.1, or the version in `PASSFLOW_REACT_VERSION` or `PASSFLOW_NODE_VERSION` when that is set. Do not install another version or `latest`. Run the lines as they are, the `@passflow/node` one in the API's folder when it has its own `package.json`:
+   On the developer's machine, use the project's package manager. Each line installs the newest patch release of the tested minor version: `@passflow/react` 0.72.3 or a later 0.72 release, and `@passflow/node` 0.4.1 or a later 0.4 release. With `PASSFLOW_REACT_VERSION` or `PASSFLOW_NODE_VERSION` set, a line installs exactly the version that the variable names. Do not install `latest` or another minor version. Run the lines as they are, the `@passflow/node` one in the API's folder when it has its own `package.json`:
 
    ```sh
-   npm install "@passflow/react@${PASSFLOW_REACT_VERSION:-0.72.3}"
-   pnpm add "@passflow/react@${PASSFLOW_REACT_VERSION:-0.72.3}"
-   yarn add "@passflow/react@${PASSFLOW_REACT_VERSION:-0.72.3}"
+   npm install "@passflow/react@${PASSFLOW_REACT_VERSION:-^0.72.3}"
+   pnpm add "@passflow/react@${PASSFLOW_REACT_VERSION:-^0.72.3}"
+   yarn add "@passflow/react@${PASSFLOW_REACT_VERSION:-^0.72.3}"
    ```
 
    ```sh
-   npm install "@passflow/node@${PASSFLOW_NODE_VERSION:-0.4.1}"
-   pnpm add "@passflow/node@${PASSFLOW_NODE_VERSION:-0.4.1}"
-   yarn add "@passflow/node@${PASSFLOW_NODE_VERSION:-0.4.1}"
+   npm install "@passflow/node@${PASSFLOW_NODE_VERSION:-^0.4.1}"
+   pnpm add "@passflow/node@${PASSFLOW_NODE_VERSION:-^0.4.1}"
+   yarn add "@passflow/node@${PASSFLOW_NODE_VERSION:-^0.4.1}"
    ```
 
 2. **Find the API's code.** It is the code that creates the `express()`, `Fastify()` or `new Hono()` instance, in the package that lists the framework (precondition 3). Its folder is the API folder below: usually `server/` beside `src/` in the same package, or the separate `api/` or `server/` folder, or that folder's `src/`. Do not add a second server.

@@ -32,8 +32,6 @@
 #                  pf_pm_supported PM | pf_pm_refused PM
 #                  pf_pm_refusal PM                   (the message for any result that is not a supported PM)
 #                  pf_pm_tool PM                      (the command: npm, pnpm or yarn)
-#                  pf_package_spec NAME VERSION_ENV   (NAME, or NAME@version when VERSION_ENV is set)
-#                  pf_install_line PM NAME VERSION_ENV (the install line to show, with the variable unexpanded)
 #                  pf_install DIR [PM]                (install with lifecycle scripts off)
 #                  pf_run_script DIR NAME [PM]
 #                  pf_exec DIR COMMAND [ARGS...]      (a binary from the project's node_modules)
@@ -511,35 +509,6 @@ pf_pm_tool() {
     yarn-classic) printf 'yarn\n' ;;
     *) printf '%s\n' "$1" ;;
   esac
-}
-
-# pf_package_spec @passflow/node PASSFLOW_NODE_VERSION -> "@passflow/node" or "@passflow/node@0.2.0".
-pf_package_spec() {
-  local name="$1" var="$2" version=''
-  case "$var" in
-    '' | *[!A-Za-z0-9_]* | [0-9]*) ;;
-    *) version="${!var:-}" ;;
-  esac
-  if [ -n "$version" ]; then
-    printf '%s@%s\n' "$name" "$version"
-  else
-    printf '%s\n' "$name"
-  fi
-}
-
-# pf_install_line npm @passflow/node PASSFLOW_NODE_VERSION prints:
-#   npm install "@passflow/node${PASSFLOW_NODE_VERSION:+@$PASSFLOW_NODE_VERSION}"
-pf_install_line() {
-  local pm="$1" name="$2" var="$3" cmd
-  case "$pm" in
-    npm) cmd='npm install' ;;
-    pnpm) cmd='pnpm add' ;;
-    yarn-classic) cmd='yarn add' ;;
-    *) return 2 ;;
-  esac
-  # The dollar signs are literal: the line is shown to the user, who runs it.
-  # shellcheck disable=SC2016
-  printf '%s "%s${%s:+@$%s}"\n' "$cmd" "$name" "$var" "$var"
 }
 
 # pf_install DIR [PM]: installs the project's dependencies with lifecycle scripts off. PM defaults to

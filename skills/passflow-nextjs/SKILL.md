@@ -48,12 +48,12 @@ Check each one before you change a file. Every check reads files with Read, Glob
 ## Steps
 
 1. **Install the package.**
-   - *On the developer's machine:* use the project's package manager. The line installs one exact version: 0.3.0, or the version in `PASSFLOW_NEXTJS_VERSION` when that is set. Run the line as it is, and do not install another version or `latest`:
+   - *On the developer's machine:* use the project's package manager. The line installs the newest patch release of the tested minor version: 0.3.0 or a later 0.3 release. With `PASSFLOW_NEXTJS_VERSION` set, it installs exactly the version that the variable names. Run the line as it is, and do not install `latest` or another minor version:
 
      ```sh
-     npm install "@passflow/nextjs@${PASSFLOW_NEXTJS_VERSION:-0.3.0}"
-     pnpm add "@passflow/nextjs@${PASSFLOW_NEXTJS_VERSION:-0.3.0}"
-     yarn add "@passflow/nextjs@${PASSFLOW_NEXTJS_VERSION:-0.3.0}"
+     npm install "@passflow/nextjs@${PASSFLOW_NEXTJS_VERSION:-^0.3.0}"
+     pnpm add "@passflow/nextjs@${PASSFLOW_NEXTJS_VERSION:-^0.3.0}"
+     yarn add "@passflow/nextjs@${PASSFLOW_NEXTJS_VERSION:-^0.3.0}"
      ```
 
    - *In a Passflow GitHub App run:* call `add_passflow_package({name: "@passflow/nextjs"})`. The service pins the version, and the tool adds that exact version. Never edit `package.json` or the lockfile by hand.
