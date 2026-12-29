@@ -54,7 +54,9 @@ Check each one before the first write. If one fails, stop and tell the person wh
    - The action is marked C in `references/tools.md`, so Passflow asks. Three kinds without C are the exception: `tenants_write create`, sending an import file (`create`, `reconcile`, `upload_chunk` and their `project_` forms) and cancelling an import. `set_app_data` and `set_additional_data` have no C and replace a whole list, so nobody would ask: show them and wait for a yes.
    - Passflow can ask the person itself: you run in Claude Code, `claude --version` answers 2.1.323 or newer, and `env | grep -E '^MCP_(SDK_GENERATION|PROTOCOL_NEGOTIATION)='` prints nothing. Check it once. If you cannot tell, it cannot.
 
-   Then never pass `confirm`. Before an action marked C, Passflow asks the person, and that answer is the yes. If the call answers `error.mcp.confirmation.required`, Passflow did not get a yes: ask in the chat before you try again.
+   A `users_write update` that holds only the plain fields listed in `references/tools.md` needs only the first three, on a connection that also has View users: Passflow runs it without a question.
+
+   Then never pass `confirm`. Before any other action marked C, Passflow asks the person, and that answer is the yes. If the call answers `error.mcp.confirmation.required`, Passflow did not get a yes: ask in the chat before you try again.
 
    In every other case, show the exact call and say in one or two sentences what it does and what cannot be undone. For example:
 

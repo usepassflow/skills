@@ -30,7 +30,9 @@ Layers: View users and Change users.
 
 - Read with: `users_read get`.
 - Call: `users_write update` (C).
-- Body: only the fields to change, such as `{"given_name": "Ann"}`. Fields: `username`, `email`, `given_name`, `family_name`, `middle_name`, `nickname`, `preferred_username`, `phone_number`, `password`, `password_reset_required`, `password_change_forced`, `connection_id`, `blocked`, `blocked_details`.
+- Body: only the fields to change, such as `{"given_name": "Ann"}`. Fields: `username`, `email`, `given_name`, `family_name`, `middle_name`, `nickname`, `preferred_username`, `phone_number`, `password`, `picture`, `website`, `gender`, `birthday` (a full timestamp, `1990-03-04T00:00:00Z`; it can be changed but not cleared), `timezone`, `locale` (a language tag, such as `en` or `en-US`), `password_reset_required`, `password_change_forced`, `connection_id`, `blocked`, `blocked_details` (only together with `blocked`).
+- Any other field is ignored, and the answer is still 200. An older server also ignores `picture`, `website`, `gender`, `birthday`, `timezone` and `locale`. Report a change only after the read below shows it.
+- No confirmation: a body of only plain fields (`users_write` in `tools.md`), on a connection that also has View users.
 - A new `password`: name the field and leave the value out when you show the call (step 3 of `SKILL.md`); if nobody should see it, the person sets it in the admin panel.
 - Check after: `users_read get`.
 

@@ -2,7 +2,7 @@
 
 For Claude Code only. Without rules it asks the person before each call of a Passflow tool. These rules let the agent read, and change users, without that question. A change of settings still asks.
 
-They do not replace Passflow's own question. Passflow asks the person before an action marked C in `tools.md`, whatever the rules say: most changes of a user, every deletion, and showing an app's secret. The rules only end the second question, the one from Claude Code.
+They do not replace Passflow's own question. Passflow asks the person before an action marked C in `tools.md`, whatever the rules say: most changes of a user, every deletion, and showing an app's secret. A change of only a user's name or other plain profile fields runs without its question. The rules only end the second question, the one from Claude Code.
 
 ## 1. Check that Passflow can ask
 
