@@ -105,6 +105,8 @@ Answers `{project, version, settings_errors, storage}`. A part that fails is rep
 
 `reset_password_token` sends no email; it answers the token to the caller.
 
+`update` runs without a confirmation when its body holds only plain fields and the connection also has `users:read`. The plain fields are `given_name`, `family_name`, `middle_name`, `nickname`, `picture`, `website`, `gender`, `birthday`, `timezone` and `locale`. With any other field in the body it is confirmed. An older server asks for more of these fields, or for all. `update` ignores a field it does not know, and the answer is still 200.
+
 ### user_2fa_recovery (users:write)
 
 | Action | Route | Query | Body | C | K |
@@ -321,7 +323,7 @@ The 11 actions marked K. The audit records that the answer held a credential, ne
 
 ## Confirmation
 
-1. An action marked C runs only when confirmed. The server checks in this order: layer, action and argument names, project, the id, `query` and `body` checks, confirmation, then the admin call. A call that fails an earlier check is never asked about.
+1. An action marked C runs only when confirmed. The one exception is `users_write update` with only plain fields (see `users_write`). The server checks in this order: layer, action and argument names, project, the id, `query` and `body` checks, confirmation, then the admin call. A call that fails an earlier check is never asked about.
 2. A client on MCP protocol `2026-07-28` or later that declared form elicitation gets one yes-or-no question: "Client "<name>" asks to run <tool> <action> in project "<project>" with these arguments: ...". A `confirm` argument counts for nothing there.
 3. Any other client passes `confirm: true` in the arguments. Once a client that can be asked has called any tool on a connection, that connection confirms only by the question, for good: `confirm: true` then answers `error.mcp.confirmation.question.required`.
 4. One confirmation covers the same tool, action, project and arguments for one minute. Nothing records that it was used: a repeated create makes a second object, and a repeated app or M2M rotate rotates again. A webhook rotate while the previous secret is still valid (24 hours) is refused with `error.api.webhook.rotation_pending`.
