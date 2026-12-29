@@ -377,7 +377,7 @@ Layers: View settings and Change settings. Docs: https://docs.usepassflow.com/gu
 
 ### The Google OAuth client
 
-Google has no API to create or edit OAuth clients. The person makes the client in the Google Cloud console (APIs & Services > Credentials > Create credentials > OAuth client ID > Web application) and enters the values below. `<passflow host>` is the project's Passflow address: on a hosted project, the address on the project card, the same as the issuer the app uses. Once a custom domain is live (the dialog says "The project runs on its domain"), both entries use the custom domain. The client needs a configured OAuth consent screen (Google Auth Platform); while it is in testing, only listed test users can sign in.
+Google has no API to create or edit OAuth clients. The person makes the client in the Google Cloud console (APIs & Services > Credentials > Create credentials > OAuth client ID > Web application) and enters the values below. `<passflow host>` is the Passflow address of the environment whose sign-in is set up. On a hosted project, each environment has its own address, shown on the project card and the same as the issuer the app uses, and each can have its own custom domain. Once that environment's custom domain is live (the dialog names the environment, for example "Production runs on its domain"), both entries use the custom domain. The client needs a configured OAuth consent screen (Google Auth Platform); while it is in testing, only listed test users can sign in.
 
 | Google field | Value | Passflow address | Custom domain |
 |---|---|---|---|
