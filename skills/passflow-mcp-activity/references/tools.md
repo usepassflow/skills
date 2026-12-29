@@ -1,6 +1,6 @@
 # The tools of the Passflow admin MCP
 
-The 22 tools of the Passflow admin MCP server. An older server lists fewer tools and actions. Each action is one admin API route. A client shows each tool with its own prefix, in Claude Code `mcp__passflow__<tool>`.
+The 24 tools of the Passflow admin MCP server. An older server lists fewer tools and actions. Each action is one admin API route. A client shows each tool with its own prefix, in Claude Code `mcp__passflow__<tool>`.
 
 This file is the same in every `passflow-mcp-*` skill. It holds facts only.
 
@@ -23,8 +23,8 @@ Each layer is one OAuth scope. `tools/list` shows only the tools of the layers t
 | Scope | Connect screen | Starts | Tools |
 |---|---|---|---|
 | `mcp` | (always granted) | on | `projects_list`, `project_status`, `stats_read`, `user_activity_read` |
-| `users:read` | View users | on | `users_read`, `tenants_read`, `invites_read`, `user_import_read` |
-| `users:write` | Change users | off | `users_write`, `user_2fa_recovery`, `tenants_write`, `invites_write`, `user_import_write` |
+| `users:read` | View users | on | `users_read`, `tenants_read`, `invites_read`, `user_import_read`, `clients_read` |
+| `users:write` | Change users | off | `users_write`, `user_2fa_recovery`, `tenants_write`, `invites_write`, `user_import_write`, `clients_write` |
 | `settings:read` | View settings | on | `apps_read`, `settings_read`, `webhooks_read`, `connections_read` |
 | `settings:write` | Change settings | off | `apps_write`, `settings_write`, `webhooks_write`, `connections_write`, `services_test` |
 
@@ -194,6 +194,30 @@ Imports users from a Passflow JSON Lines file, or checks a file against the user
 
 An import into a connection needs that connection's import mode on (`connections_write` `update`, `modes.import`); with it off Passflow answers `error.api.migration.import_mode_off`. A `reconcile` needs no import mode and writes no user. The `project_` actions need no connection and no import mode, and the users they import get no sign-in connection.
 
+### clients_read (users:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `list` | `GET /clients/{type}` | `search`, `owner_user_id`, `cursor`, `limit` | | | |
+| `get` | `GET /clients/{type}/client` | `client_id` (required) | | | |
+| `sessions` | `GET /clients/{type}/client/sessions` | `client_id` (required), `cursor`, `limit` | | | |
+| `logs` | `GET /clients/{type}/client/logs` | `client_id` (required), `cursor`, `limit` | | | |
+| `tokens` | `GET /clients/dcr/initial-access-tokens` | `owner_user_id`, `cursor`, `limit` | | | |
+
+The OAuth clients that no administrator set up. `type` is `dcr` for a client that registered itself, or `cimd` for a client identified by the URL of its client metadata document. `client_id` goes in `query`, not in the path, because a `cimd` client's id is a URL. A client's name and redirect URIs are what the client reported about itself, not proof of who runs it. `tokens` lists the initial access tokens for registration, never their values. The settings that all clients of a type share are on the apps `passflow_profile_dcr` and `passflow_profile_cimd` (`apps_read` `get`).
+
+### clients_write (users:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `set_active` | `PATCH /clients/{type}/client` | `client_id` (required) | yes | C | |
+| `delete` | `DELETE /clients/{type}/client` | `client_id` (required) | | C | |
+| `end_sessions` | `DELETE /clients/{type}/client/sessions` | `client_id` (required) | | C | |
+| `create_token` | `POST /clients/dcr/initial-access-tokens` | | yes | C | K |
+| `revoke_token` | `DELETE /clients/dcr/initial-access-tokens/{jti}` | | | C | |
+
+`set_active` takes `{"active": false}` to turn a client off and `{"active": true}` to turn it on. Turning a client off, `end_sessions` and `delete` each end every user's sessions on it. `delete` removes a `dcr` client for good. For a `cimd` client it only forgets a pasted document and does not stop sign-ins: turn that client off instead. `create_token` answers an initial access token once; its optional body holds `label`, `owner_user_id`, `expires_in_seconds` and `max_uses`. `revoke_token` takes the `jti` that `clients_read` `tokens` lists.
+
 ### apps_read (settings:read)
 
 | Action | Route | Query | Body | C | K |
@@ -305,7 +329,7 @@ Enterprise sign-in connections (OIDC, SAML). Secrets are not shown.
 
 ## Credential answers
 
-The 11 actions marked K. The audit records that the answer held a credential, never its value.
+The 12 actions marked K. The audit records that the answer held a credential, never its value.
 
 | Tool | Action | Field with the credential |
 |---|---|---|
@@ -313,6 +337,7 @@ The 11 actions marked K. The audit records that the answer held a credential, ne
 | `user_2fa_recovery` | `bypass_code` | `code` |
 | `user_2fa_recovery` | `reset_link` | `link` |
 | `invites_write` | `create` | `link` |
+| `clients_write` | `create_token` | `token` |
 | `apps_read` | `secret` | `secret` |
 | `apps_write` | `create` | `secret` |
 | `apps_write` | `rotate_secret` | `secret` |

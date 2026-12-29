@@ -48,12 +48,12 @@ Check each one before you change a file. Read `package.json` and look for the fi
 
 1. **Install the package.** Install nothing else.
 
-   On the developer's machine, use the project's package manager. The version comes from `PASSFLOW_NODE_VERSION`; unset means the latest release. Run the line as it is:
+   On the developer's machine, use the project's package manager. The line installs the newest patch release of one minor version: 0.4.1 or a later 0.4 release. With `PASSFLOW_NODE_VERSION` set, it installs exactly the version that the variable names. Run the line as it is, and do not install `latest` or another minor version:
 
    ```sh
-   npm install "@passflow/node${PASSFLOW_NODE_VERSION:+@$PASSFLOW_NODE_VERSION}"
-   pnpm add "@passflow/node${PASSFLOW_NODE_VERSION:+@$PASSFLOW_NODE_VERSION}"
-   yarn add "@passflow/node${PASSFLOW_NODE_VERSION:+@$PASSFLOW_NODE_VERSION}"
+   npm install "@passflow/node@${PASSFLOW_NODE_VERSION:-^0.4.1}"
+   pnpm add "@passflow/node@${PASSFLOW_NODE_VERSION:-^0.4.1}"
+   yarn add "@passflow/node@${PASSFLOW_NODE_VERSION:-^0.4.1}"
    ```
 
    In a Passflow GitHub App run, call `add_passflow_package({ name: "@passflow/node" })`. It runs the detected package manager's add with lifecycle scripts off. The service pins the version, and the tool adds that exact version. Do not edit `package.json` or the lockfile by hand. If it returns a non-zero exit code, stop and report its tail.
