@@ -53,12 +53,12 @@ Check each one before you change a file. Every check reads files with Read, Glob
 ## Steps
 
 1. **Install the package.**
-   - *On the developer's machine:* use the project's package manager. The version comes from `PASSFLOW_TANSTACK_REACT_START_VERSION`; unset means the latest release. Run the line as it is:
+   - *On the developer's machine:* use the project's package manager. The line installs one exact version: 0.3.0, or the version in `PASSFLOW_TANSTACK_REACT_START_VERSION` when that is set. Run the line as it is, and do not install another version or `latest`:
 
      ```sh
-     npm install "@passflow/tanstack-react-start${PASSFLOW_TANSTACK_REACT_START_VERSION:+@$PASSFLOW_TANSTACK_REACT_START_VERSION}"
-     pnpm add "@passflow/tanstack-react-start${PASSFLOW_TANSTACK_REACT_START_VERSION:+@$PASSFLOW_TANSTACK_REACT_START_VERSION}"
-     yarn add "@passflow/tanstack-react-start${PASSFLOW_TANSTACK_REACT_START_VERSION:+@$PASSFLOW_TANSTACK_REACT_START_VERSION}"
+     npm install "@passflow/tanstack-react-start@${PASSFLOW_TANSTACK_REACT_START_VERSION:-0.3.0}"
+     pnpm add "@passflow/tanstack-react-start@${PASSFLOW_TANSTACK_REACT_START_VERSION:-0.3.0}"
+     yarn add "@passflow/tanstack-react-start@${PASSFLOW_TANSTACK_REACT_START_VERSION:-0.3.0}"
      ```
 
    - *In a Passflow GitHub App run:* call `add_passflow_package({name: "@passflow/tanstack-react-start"})`. The service pins the version, and the tool adds that exact version. Never edit `package.json` or the lockfile by hand.

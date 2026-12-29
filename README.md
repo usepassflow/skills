@@ -73,10 +73,10 @@ Or copy the four `skills/passflow-mcp-*` folders into `.claude/skills/` (one pro
 The skills install each package with a line like this one:
 
 ```sh
-npm install "@passflow/node${PASSFLOW_NODE_VERSION:+@$PASSFLOW_NODE_VERSION}"
+npm install "@passflow/node@${PASSFLOW_NODE_VERSION:-0.4.1}"
 ```
 
-With the variable unset, it installs the latest release. Set it to install an exact version, for example `PASSFLOW_NODE_VERSION=0.4.0`.
+The line installs one exact version: the one written in it, which is the release the skill was checked with. Set the variable to install another exact version, for example `PASSFLOW_NODE_VERSION=0.4.0`. No line installs `latest`.
 
 | Package | Variable |
 |---|---|
