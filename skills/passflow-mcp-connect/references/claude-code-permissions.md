@@ -60,8 +60,10 @@ Add these to `.claude/settings.local.json` in the project folder. Create the fil
 
 `clients_read` and `clients_write` are for registered OAuth clients; an older server does not have them, and the rules do no harm there. A tool without a rule asks.
 
+**The rules are there from before, but Passflow cannot ask now**, for example after a reconnect from an older version: the four user-change tools are still under `allow`. Do not change them yourself. Tell the person that Claude Code would run these tools without any question, and ask them to move the four rules from `allow` to `ask`. Until then, show every change in the chat and wait for a yes.
+
 ## 3. Tell the person
 
 - Which tools run without a question, and which ones ask.
-- That Passflow still asks once before most changes, every deletion and showing a secret. If you had to put the user-change tools under `ask`, say so and why.
+- That Passflow still asks once before the other changes, every deletion and showing a secret. These changes run with no question from Claude Code or Passflow: setting a user's app data or additional data, creating a tenant, sending an import file, and cancelling an import. `passflow-mcp-manage` tells the agent to show the first two in the chat. If you had to put the user-change tools under `ask`, say so and why.
 - That the rules are in `.claude/settings.local.json`, for this project only, and that `/permissions` or an edit of the file changes them.

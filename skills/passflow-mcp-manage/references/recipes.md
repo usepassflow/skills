@@ -95,7 +95,7 @@ Layers: View users and Change users.
 ### Set app data or additional data
 
 - Read with: `users_read app_data` or `additional_data`.
-- Call: `users_write set_app_data` or `set_additional_data`. Not confirmed: no `confirm`. Whether to ask in the chat: step 3 of `SKILL.md`.
+- Call: `users_write set_app_data` or `set_additional_data`. Not confirmed: no `confirm`. It replaces the whole list and Passflow does not ask, so always show the call and wait for a yes.
 - Body: the whole list, as read, with your change. It replaces the stored list.
   - App data: `[{"app_id": "<app id>", "data": {"plan": "pro"}}]`.
   - Additional data: `[{"bucket_name": "<name>", "bucket_data": {"key": "value"}}]`.
@@ -148,7 +148,7 @@ Layers: View users and Change users. There is no tenant list action: find a tena
 ### Create a tenant
 
 - Read with: ask the person for the name; check a member's `users_read tenants` if a tenant with that name might exist.
-- Call: `tenants_write create`. Not confirmed: no `confirm`. Whether to ask in the chat: step 3 of `SKILL.md`.
+- Call: `tenants_write create`. Not confirmed: no `confirm`. It needs no question in the chat when the other conditions in step 3 of `SKILL.md` are met: it changes nothing that is there.
 - Body: `{"name": "Acme"}`, optional `"logo"`.
 - Check after: `tenants_read get` with the new id.
 
