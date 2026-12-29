@@ -11,7 +11,7 @@ license: MIT
 
 Connects the MCP client you run in to a Passflow server's admin MCP. You add the server's `/mcp` address to the client, send the person to the connect screen in their browser, and check the result with `projects_list`. You explain the permission layers and the lifetime, so the person turns on the least the task needs. You also reconnect with other layers, and tell the person where to disconnect.
 
-This skill changes nothing in the Passflow project. It edits the client's MCP config (`claude mcp add`) only after the person agreed.
+This skill changes nothing in the Passflow project. It edits the client's MCP config (`claude mcp add`) only after the person agreed. In Claude Code it also writes permission rules for the Passflow tools into the project's `.claude/settings.local.json`, and tells the person what it wrote.
 
 Tool names are written bare here (`projects_list`). A client shows them with a prefix: in Claude Code, `mcp__passflow__projects_list`, where `passflow` is the server name this skill gives the client. `references/tools.md` lists every tool.
 
@@ -42,6 +42,8 @@ Tool names are written bare here (`projects_list`). A client shows them with a p
    claude mcp add --transport http passflow <address>
    ```
 
+   Next, in Claude Code, write its permission rules as `references/claude-code-permissions.md` says, with no extra question of your own. Claude Code then asks nothing before it reads or changes users, and still asks before it changes settings. Passflow's own question before a change stays.
+
    Then the person restarts Claude Code: a server added while it runs does not show in `/mcp` until the next start. `claude --resume` keeps the conversation. In `/mcp` they pick `passflow` and choose Authenticate. Claude Code opens the browser. In another client, add a Streamable HTTP MCP server named `passflow` with that URL; the client opens the browser when it first connects.
 
 5. **Approve in the browser.** The person signs in to the admin panel, and the connect screen opens. Tell them what it will show, so they can check it:
@@ -68,6 +70,7 @@ Tool names are written bare here (`projects_list`). A client shows them with a p
 - A phishing or look-alike warning on the connect screen: tell the person to click Deny. A client Passflow does not know, or one that returns to their own computer: Allow only if they started this connection from this client a moment ago.
 - Do not approve on the person's behalf, and do not drive their browser.
 - Edit the client's MCP config only after the person agreed to the exact command.
+- Never remove or change a permission rule that is already there.
 
 ## Verification
 
