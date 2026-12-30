@@ -167,7 +167,7 @@ A login through an SSO connection (server v0.206.0 or newer).
 | `discovery_failed`, `token_endpoint_changed` | `error.sso.unavailable` | The provider's discovery document cannot be used, or names another token endpoint. Verify the connection. |
 | `upstream_error`, `status` | `error.sso.upstream_refused` | The provider refused the person. Look in its own log, for example whether the person is assigned to the app there. |
 | `email_not_verified`, `email_domain` | `error.sso.email_not_verified` | The provider did not vouch for the email, or its domain is not in the connection's `domains`. |
-| `email_taken` | `error.sso.email.taken` | An account with this email exists and is not linked. An administrator sets the user's `connection_id` (`passflow-mcp-manage`). |
+| `email_taken` | `error.sso.email.taken` | An account with this email exists and is not linked. An administrator can link it: "Let an existing account in" in `passflow-mcp-manage`. |
 | `hosted_domain` | `error.sso.organization_account_required` | A personal Google account. Use the one of the organization. |
 | `error.app.registration_forbidden` | the same | The person has no account, and the connection creates none (`jit.enabled` `false`). |
 | `certificate`, `signature`, `issuer`, `audience`, `destination`, `expired` and other words about the answer | `error.sso.token_invalid` | The provider's token or SAML response failed that check. `certificate`: import the provider's metadata again. |

@@ -418,7 +418,7 @@ The person opens the login page of the connection in a private window and logs i
 
 ### Prove an email domain
 
-No action does this. The person opens the connection in the admin panel (Auth settings > SSO connections), adds the TXT record shown under Email domains at the company's DNS provider, and chooses Check. The record is `_passflow-sso.<domain>` with the value `passflow-sso-connection=<connection id>`. From then on, while the connection is enabled, only a login through it makes a new account in that domain. The server's host must have turned the check on; otherwise it answers 501 `error.api.connection.domain_check_off`.
+No action does this. The person opens the connection on the SSO connections page of the admin panel, adds the TXT record shown under Email domains at the company's DNS provider, and chooses Check. The record is `_passflow-sso.<domain>` with the value `passflow-sso-connection=<connection id>`. From then on, while the connection is enabled, only a login through it makes a new account in that domain. The server's host must have turned the check on; otherwise it answers 501 `error.api.connection.domain_check_off`.
 
 ### Only SSO
 
@@ -426,14 +426,15 @@ No action does this. The person opens the connection in the admin panel (Auth se
 - Call: `connections_write update` (C), as in Change, with one of these switches `true`:
   - `only_sso_all_users`: this connection becomes the only login of every app. Passwords, passkeys, federated logins and every other connection stop. Only for a connection without `tenant_id`.
   - `only_sso_domains`: people with an email in a proved domain log in only through this connection. It needs at least one proved domain.
-- Either switch needs an enabled, verified connection and one login through it since it was last a draft. A connection with `domains` also needs `earlier_accounts`: `merge` keeps the accounts people have, `deactivate` blocks each one at its owner's next SSO login and makes a new one. The person chooses; never choose for them.
+- Either switch needs an enabled, verified connection and one login through it since it was last a draft. A connection with `domains` also needs `earlier_accounts`: `merge` links the account a person has at their next SSO login, `deactivate` blocks it then and makes a new one. With `merge` an account whose email is verified keeps its password and passkeys; one whose email is not verified loses its other logins, as in "Let an existing account in". For a proved domain the choice counts while both switches are off too. The person chooses; never choose for them.
 - Say first what stops, and that a change that puts the connection back to `draft` then locks those people out until `verify` passes. Read https://docs.usepassflow.com/guides/authentication/sso-only with the person before the first switch.
 
 ### Let an existing account in
 
-An SSO login never opens an account by its email alone: it answers `error.sso.email.taken`.
+Without a choice in `earlier_accounts` that counts (see "Only SSO"), an SSO login does not open an account that has the person's email. If the account's email is verified, the login answers `error.sso.email.taken`. If it is not verified, the person gets a new account beside it.
 
-- Read with: `users_read get`, and `connections_read get`: the email must be in `domains`.
+- Read with: `users_read get`, and `connections_read get`: the email must be in `domains`. Note `email_verified` of the user.
+- Say first, when `email_verified` is `false`: the next login through the connection verifies the email and removes every other way in: the password, passkeys, federated logins, phone number and second factors. They do not come back. With `email_verified` `true` the account keeps them.
 - Call: `users_write update` (C), `user_id`, body `{"connection_id": "<connection id>"}`. The next login through the connection links the account.
 
 ### Delete
