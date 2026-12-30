@@ -255,7 +255,7 @@ Layers: View settings and Change settings.
 ### Clear a stored write-only secret
 
 - Read with: `apps_read get`.
-- Call: `apps_write clear_secret` (C), `app_id`, `secret_name`: one of `debug_otp_code_for_registration`, `fcm_server_key`, `webpush_vapid_private_key`, `anti_bot_secret`, `sign_in_hook_secret`.
+- Call: `apps_write clear_secret` (C), `app_id`, `secret_name`: one of `debug_otp_code_for_registration`, `webpush_vapid_private_key`, `anti_bot_secret`, `sign_in_hook_secret`.
 - `anti_bot_secret` answers 409 `error.api.app.anti_bot.secret_in_use` while the app is human-only and uses that provider.
 - Clearing `webpush_vapid_private_key` on an app with push on makes a new key pair, which voids existing push subscriptions. Say so.
 
