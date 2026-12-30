@@ -53,7 +53,10 @@ Answers `{project, version, settings_errors, storage}`. A part that fails is rep
 | Action | Route | Query | Body | C | K |
 |---|---|---|---|---|---|
 | `dashboard` | `GET /stats` | `period`, `app`, `app_id`, `from`, `to` | | | |
+| `sso` | `GET /stats/sso` | `period`, `connection_id`, `from`, `to` | | | |
 | `receipts` | `GET /stats/receipts` | `period` | | | |
+
+`sso` (server v0.206.0 or newer) counts the logins through each SSO connection. Its `connection_id` is a `query` key, not an argument.
 
 ### user_activity_read (mcp)
 
@@ -251,7 +254,7 @@ The OAuth clients that no administrator set up. `type` is `dcr` for a client tha
 | `delete` | `DELETE /apps/{app_id}` | | | C | |
 | `m2m_delete` | `DELETE /m2m-apps/{app_id}` | | | C | |
 
-An app's claim lists are the member `token_claims` of `update`, with the lists `id_token` and `access_token` and the switch `access_token_claims_parameter`. `set_token_function` takes `{"source", "enabled"}`, both required; `update` never changes the function.
+An app's claim lists are the member `token_claims` of `update`, with the lists `id_token` and `access_token` and the switch `access_token_claims_parameter`. `set_token_function` takes `{"source", "enabled"}`, both required; `update` never changes the function. `supports_sso` (server v0.206.0 or newer) says whether the app takes logins through the SSO connections, and `initiate_login_uri` is the app's page that starts a login.
 
 ### settings_read (settings:read)
 
@@ -303,7 +306,7 @@ Secrets are not shown.
 | `list` | `GET /connections` | `tenant_id` | | | |
 | `get` | `GET /connections/{connection_id}` | | | | |
 
-Enterprise sign-in connections (OIDC, SAML). Secrets are not shown.
+SSO connections (OIDC, SAML): login through a company's own identity provider. Secrets are not shown. An answer also has the values to register at that provider: `callback_url`, and for SAML `sp_entity_id`, `saml_metadata_url` and `saml_logout_url`.
 
 ### connections_write (settings:write)
 
@@ -316,7 +319,7 @@ Enterprise sign-in connections (OIDC, SAML). Secrets are not shown.
 | `verify` | `POST /connections/{connection_id}/verify` | | | C | |
 | `delete` | `DELETE /connections/{connection_id}` | | | C | |
 
-`import_saml_metadata` takes `{"metadata_url"}` or `{"metadata_xml"}` and fills the identity provider's values of a SAML connection. `generate_saml_sp_key` makes Passflow's SP key pair and answers the certificate, never the key.
+`import_saml_metadata` takes `{"metadata_url"}` or `{"metadata_xml"}` and fills the identity provider's values of a SAML connection. `generate_saml_sp_key` makes Passflow's SP key pair and answers the certificate, never the key. An `update` that leaves out `login_page`, `only_sso_all_users`, `only_sso_domains` or `earlier_accounts` keeps the stored value (server v0.206.0 or newer). No action checks an email domain by DNS: that is in the admin panel.
 
 ### services_test (settings:write)
 

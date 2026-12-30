@@ -1,6 +1,6 @@
 # Review checklist
 
-What to look at when the person asks for a review of the settings, apps, webhooks and sign-in connections. Each item names the tool and action it is read with, the field, and why it matters. Field names are those of Passflow server v0.141.1; a newer server has more.
+What to look at when the person asks for a review of the settings, apps, webhooks and SSO connections. Each item names the tool and action it is read with, the field, and why it matters. Field names are those of Passflow server v0.141.1, and for SSO those of v0.206.0; a newer server has more.
 
 Every read here needs View settings (`settings:read`) and settings with no errors. A finding is something to raise with the person, not a fault in itself: they may have meant it. Ask when you cannot tell.
 
@@ -18,7 +18,9 @@ Read with `apps_read list` (the apps, M2M apps left out), then `apps_read get` w
 | `origins` | A wildcard entry, or a host the person does not recognise | The origins are allowed for CORS and for passkeys. |
 | `registration_allowed`, `invite_only_registration` | `registration_allowed` `true` with `invite_only_registration` `false` on an app meant to be invite-only | Anyone can sign up. |
 | `token_delivery_method`, `cookie_settings` | `cookie` on an app whose users sign in on Passflow's hosted login, whose `origins` hold no exact origin of its pages, or that has `pkce_enabled` `false` with a social or connection sign-in that redirects. `cookie_settings.layout` `parent_domain` | The hosted login does not set the app's cookies: such an app needs the JSON body (`json_body`, or empty). A call with a cookie from an origin the app does not list is refused, and a wildcard does not count. Without PKCE those sign-ins are refused. `parent_domain` sends the access token to every host of the domain; `single_host` (the default) and `sub_zone` are narrower. Only `web` and `bff` apps deliver by cookie. |
-| `sign_in_connection_id` | Set, and the connection it names is not `verified` or not `enabled` (see Sign-in connections) | The app's users sign in only through that connection. |
+| `supports_sso` | `false` on an app a company's people should log in to through SSO | No SSO connection works in the app. |
+| `supports_sso`, `auth_strategies` | `supports_sso` `true` with an empty `auth_strategies`, and no connection that is `enabled` and `verified` (see SSO connections) | The app takes only SSO, so nobody can log in. |
+| `supports_sso` | `true` on an app that only one company should reach | Every connection that is on works in it, so people of the other companies can log in too. |
 | `two_factor_settings` | Read with `apps_read two_factor_settings`. A policy weaker than the person expects | Say what it is; let the person judge. |
 
 M2M apps: `apps_read m2m_list`, then `apps_read m2m_get`. Look for M2M apps nobody recognises.
@@ -37,15 +39,20 @@ Read with `webhooks_read list`, `webhooks_read get` with `webhook_id`, and `webh
 | `encryption` | `off` on an endpoint that receives profile data | The payload is sent as plain JSON, protected by TLS only. `jwe` encrypts it to the endpoint's public key. |
 | deliveries `status`, `attempts`, `last_status_code`, `last_error` | `status` `failed`, or many attempts | The receiver is down or refuses. `last_status_code` and `last_error` (a fixed word) say how. A failed delivery is also logged as a `webhook_delivery_failed` event. |
 
-## Sign-in connections
+## SSO connections
 
-Read with `connections_read list` (`query.tenant_id` to narrow), then `connections_read get` with `connection_id`. Secrets are not shown.
+Read with `connections_read list` (`query.tenant_id` to narrow), then `connections_read get` with `connection_id`. Secrets are not shown. Federated logins, such as Google, are not here: they are in the settings (`federated_credentials`).
 
 | Field | Look for | Why |
 |---|---|---|
-| `status` | `draft` | A draft has not been verified yet. Values: `draft`, `verified`, `importing`, `syncing`, `cutover`. |
-| `enabled` | `false` on a connection an app signs in through (`sign_in_connection_id`) | That app's users cannot sign in through it. |
-| `domains` | Domains the person does not own | The connection holds the email addresses of those domains. |
+| `status` | `draft` | Nobody logs in through a draft. It was never verified, or a change to its client, secret, endpoints or SAML settings put it back. Values: `draft`, `verified`, `importing`, `syncing`, `cutover`. |
+| `enabled`, `modes.broker` | `false` on a connection people should log in through | Nobody logs in through it. |
+| `domains` | Empty on a SAML connection | Nobody logs in through it. |
+| `domains` | A domain of the company that is missing, or one it does not own | With domains listed, a login needs a verified email in one of them, matched exactly. |
+| `tenant_id` | Empty on a connection meant for one company | It serves the whole project, and its name shows on the login page of every app with `supports_sso`. |
+| `only_sso_all_users` | `true` | It is the only login of every app: a `draft` then locks everybody out. Check that the person means it. |
+| `only_sso_domains`, `earlier_accounts` | `true`; `deactivate` | People of the proved domains log in only through it. `deactivate` blocks each earlier account at its owner's next SSO login. Check that the person means it. |
+| `saml.idp_certificates` | Certificates that have ended or end soon, with no `saml.metadata_url` | A response signed with another certificate is refused. With `saml.metadata_url` and `saml.certificates_follow_metadata` on, the server reads new certificates by itself. |
 
 ## Settings
 

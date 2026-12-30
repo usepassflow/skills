@@ -1,6 +1,6 @@
 ---
 name: passflow-mcp-activity
-description: Reads a Passflow user's activity log and the project's usage statistics through the Passflow admin MCP, read-only, to debug a sign-in problem, monitor sign-ins and failures, or audit who changed an account. Use when asked why a user cannot sign in, what happened to an account, whether an admin, a management key or an MCP client blocked or changed it, how many users signed in this week, or for the monthly active-user receipts. Calls user_activity_read and stats_read, plus users_read to find the user. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for changing anything (use passflow-mcp-manage) or for settings errors and server status (use passflow-mcp-health).
+description: Reads a Passflow user's activity log and the project's usage statistics through the Passflow admin MCP, read-only, to debug a sign-in problem, monitor sign-ins and failures, or audit who changed an account. Use when asked why a user cannot sign in, what happened to an account, whether an admin, a management key or an MCP client blocked or changed it, how many users signed in this week, why a company's SSO login fails, or for the monthly active-user receipts. Calls user_activity_read and stats_read, plus users_read to find the user. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for changing anything (use passflow-mcp-manage) or for settings errors and server status (use passflow-mcp-health).
 compatibility: Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage; any MCP client with Streamable HTTP and OAuth, such as Claude Code or Codex.
 license: MIT
 ---
@@ -31,6 +31,7 @@ Tool names are written bare here (`user_activity_read`). A client shows them wit
 3. **Explain.** Use `references/events.md`. Go in time order. For each relevant event give its `event`, its `created_at`, its `source` (`user`, `admin`, `management_api`, `mcp` or `unknown`), and what the data says: `data.actor_id` on an account change, `data.reason` or `data.error` on a failure, `data.app_id` for the app. For a user who cannot sign in, look for:
    - `blocked` with no later `unblocked`, or `blocked` on the profile.
    - `login_failure` and its `data.reason`.
+   - `sso_login_failure`, for a login through their company. Most of these are in no user's log: follow "A company login fails" in `references/events.md`.
    - `two_factor_required` with no sign-in after it.
    - `email_verification_required`, `registration_pending`.
    - `rate_limited`, `anti_bot_failed`, `sign_in_hook_denied`, `sign_in_hook_failed`, `token_function_failed`.
@@ -41,6 +42,7 @@ Tool names are written bare here (`user_activity_read`). A client shows them wit
 
 5. **Statistics.** Use `references/stats.md`.
    - `stats_read dashboard` with `query.period` (`hour`, `day`, `week` or `month`), and `query.from` and `query.to` (RFC 3339) for an exact window, and `query.app` for one app.
+   - `stats_read sso` with the same `query.period`, `query.from` and `query.to`, and `query.connection_id` for one SSO connection (server v0.206.0 or newer).
    - `stats_read receipts` with `query.period` as a month, `YYYY-MM`.
 
    Report the numbers asked for, with the window the answer covers (`from` and `to` in the answer) and which series you read.

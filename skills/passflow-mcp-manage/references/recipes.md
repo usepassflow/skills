@@ -4,7 +4,7 @@ Each block names the read before the write, the call, the body, the answer and t
 
 Every call also takes `project` when the connection holds several projects. Id arguments (`user_id`, `tenant_id`, `app_id`, ...) are letters, digits, `_` and `-`, at most 128, and always come from an answer. `query` takes only the keys listed for the action in `tools.md`. An action that takes a body and gets none sends `{}`.
 
-Bodies below are the smallest that work. A field you leave out keeps its default on a create and its stored value where an update says so. An app create and a sign-in connection create or update refuse an unknown field; when you are unsure of a field, read the object or `settings_read schema` first.
+Bodies below are the smallest that work. A field you leave out keeps its default on a create and its stored value where an update says so. An app create and an SSO connection create or update refuse an unknown field; when you are unsure of a field, read the object or `settings_read schema` first.
 
 ## Users
 
@@ -228,6 +228,7 @@ Layers: View settings and Change settings.
 - Call: `apps_write update` (C), `app_id`.
 - Body: `name` (always; the current one when it does not change) and each top-level member to change, such as `{"name": "Web shop", "redirect_urls": ["https://shop.example.com/callback", "https://shop.example.com/cb2"]}`. A member you send replaces the stored one whole: for a list or a block, send the whole new value. Members you leave out stay. `secret` is ignored.
 - `oidc_settings`: send it with every field read from `apps_read get`, and keep `first_party: true` on the person's own app. An app with `oidc_settings` and no `first_party: true` is another company's app, which gets tokens through OpenID Connect only.
+- `supports_sso`: whether the app takes logins through the SSO connections. See "Turn on SSO in an app". Turning it off ends the app's SSO sessions at their next refresh.
 - `default_scopes`: the scopes a sign-in gets when it names none. Start from the stored list. A list that names `id`, `2fa_setup`, or a scope starting with `access:` or `claim:` answers 400 `error.api.scope.removed`.
 - `token_claims`: the app's claim lists, `id_token` and `access_token`, and the switch `access_token_claims_parameter`. The member replaces the stored one whole, so send all three as read, with your change. The app's own access token carries the user's tenants and roles when its list names `tenants`. Read the claims a list may name with `apps_read token_claim_catalogue`.
 - Check after: `apps_read get`.
@@ -274,6 +275,7 @@ Layers: View settings and Change settings.
 - Call: `apps_write m2m_create` (C, K).
 - Body: `{"name": "Billing worker", "allowed_scopes": ["..."], "allowed_audiences": ["..."]}`. Optional: `description`, `tenant_id`, `token_lifetime`, `rate_limit`.
 - Answer: `{"app", "client_secret"}`. The secret is shown only here (`secrets.md`).
+- Say how it is used: the worker gets its token at `/oauth2/token` with `grant_type=client_credentials`. From server v0.209.0 the login API (`/auth`, `/user`) refuses an M2M app's id with 403 `error.api.app.m2m.native_api`; use an app of another type there.
 
 ### Change
 
@@ -348,30 +350,97 @@ Layers: View settings and Change settings.
 
 - Call: `webhooks_write delete` (C), `webhook_id`. Its pending deliveries are not sent.
 
-## Sign-in connections (OIDC, SAML)
+## SSO connections (OIDC, SAML)
 
-Layers: View settings and Change settings.
+Layers: View settings and Change settings. Docs: https://docs.usepassflow.com/guides/authentication/set-up-sso-connection.
+
+An SSO connection logs people in through a company's own identity provider. It is not a federated login: for Google as a social login, use "Sign in with Google". These recipes need server v0.206.0 or newer (`project_status` shows the version). An older server has other fields for this: stop and say so.
+
+A connection logs people in to an app only when all four are true:
+
+- `enabled` is `true`, `status` is `verified` and `modes.broker` is `true` on the connection.
+- `supports_sso` is `true` on the app. No field ties a connection to one app: each app with `supports_sso` takes every such connection.
+
+Go through the recipes in this order: create, register at the provider, import the metadata (SAML only), verify, turn on SSO in the app, check.
 
 ### Create
 
-- Read with: `connections_read list` (query `tenant_id` to narrow).
+- Read with: `connections_read list` (query `tenant_id` to narrow). For one company, find its tenant first.
 - Call: `connections_write create` (C).
-- Body: the connection's settings: `name`, `display_name`, `protocol`, `provider`, `tenant_id`, `app_ids`, `domains`, and the protocol's block (`upstream_oidc` or `saml`). The body is decoded strictly. `jit.enabled` is true when left out, so first sign-ins create users; send `"jit": {"enabled": false}` when the person does not want that.
-- Answer (201): the connection as a draft, with `callback_url` (and for SAML `sp_entity_id`, `saml_metadata_url`) to register at the identity provider.
+- Body for OIDC: `{"name": "Acme", "provider": "oidc", "protocol": "oidc", "tenant_id": "<tenant id>", "enabled": true, "modes": {"broker": true}, "issuer": "https://idp.acme.com", "upstream_oidc": {"client_id": "<client id>", "client_secret": "<client secret>"}, "domains": ["acme.com"]}`. The person makes the client at the provider first. When you show the call, leave the secret out (step 3 of `SKILL.md`).
+- Body for SAML: `{"name": "Acme", "provider": "saml", "protocol": "saml", "tenant_id": "<tenant id>", "enabled": true, "modes": {"broker": true}, "domains": ["acme.com"]}`. The provider's values come with the metadata. The email is read from the NameID; when the provider sends it in an attribute, name that attribute in `"saml": {"email_attribute": "..."}`.
+- `tenant_id`: the company. Left out, the connection serves the whole project, and its name shows on the login page of every app with `supports_sso`. `tenant_id`, `provider` and `protocol` never change later.
+- `domains`: the company's email domains, each exact: `acme.com` does not cover `eu.acme.com`. A SAML connection without one logs nobody in. A public mail domain such as `gmail.com` is refused.
+- `jit.enabled` is true when left out, so first logins create users; send `"jit": {"enabled": false}` when the person does not want that.
+- The body is decoded strictly: an unknown field is refused.
+- Answer (201): the connection as a draft. A draft logs nobody in.
+
+### Register Passflow at the identity provider
+
+The person does this in the provider's console, with values from the answer or from `connections_read get`. Copy them as they are.
+
+| Value | OIDC | SAML |
+|---|---|---|
+| `callback_url`: `https://<passflow host>/callback/sso/<connection id>` | Redirect URI | Assertion consumer service (ACS) URL |
+| `sp_entity_id` | | SP entity ID |
+| `saml_metadata_url` | | SP metadata URL, for a provider that reads it |
+
+Each connection has its own `callback_url`. `/callback/federated/<provider>` is for federated logins only.
+
+### Import SAML metadata
+
+- Call: `connections_write import_saml_metadata` (C), `connection_id`. Body: `{"metadata_url": "https://..."}` or `{"metadata_xml": "<xml>"}`, from the provider. A `metadata_url` in the body of `create` only stores the address and imports nothing.
+- Check after: `connections_read get` shows `saml.idp_entity_id`, `saml.sso_url` and `saml.idp_certificates`.
+
+### Verify
+
+- Call: `connections_write verify` (C), `connection_id`.
+- Answer: `{"ok", "checks": [{"name", "ok", "detail"}], "warnings"}`. `ok` `true`: `status` is now `verified`. Otherwise `detail` of each failed check says why, such as `issuer_mismatch`, `unreachable`, `client_rejected` or `no_usable_key`. An OIDC provider that does not sign with RS256 needs its algorithm in `signing_algs`.
+- Warning `no_domains`: a Google connection without `domains` takes every Google organization that the client admits. Tell the person.
+
+### Turn on SSO in an app
+
+- Read with: `apps_read get`.
+- Call: `apps_write update` (C), `app_id`. Body: `{"name": "<current name>", "supports_sso": true}`.
+- Say first: every connection that is on then works in this app, not only the new one. An app with `supports_sso` and an empty `auth_strategies` takes only SSO.
+- Optional `initiate_login_uri`: the app's page that starts a login. The login page of a connection sends people there after the login. Its origin must be the one of an `origins` or `redirect_urls` entry.
+- An M2M app never takes SSO.
+
+### Check
+
+The person opens the login page of the connection in a private window and logs in as a test user of the provider: `https://<passflow host>/sso/<connection id>?appid=<app id>`. This is also the address to give the company, because a company's connection has no button on the app's own login page. `login_page` `false` closes the address, not the connection. If the login fails, use `passflow-mcp-activity` ("A company login fails" in its `references/events.md`).
 
 ### Change
 
 - Read with: `connections_read get`.
 - Call: `connections_write update` (C), `connection_id`. Body: the whole settings, as read, with your change. It replaces the stored settings; a secret left out keeps the stored one. `callback_url`, `sp_entity_id`, `saml_metadata_url`, `saml_logout_url` and `tenant_name` are read-only and ignored.
+- Say first: a new client ID, client secret, endpoint or SAML setting puts the connection back to `draft`, and nobody logs in through it until `verify` passes again. The issuer is fixed once a verify has passed.
 
-### Verify
+### Prove an email domain
 
-- Call: `connections_write verify` (C), `connection_id`. Answer: each check, passed or not.
+No action does this. The person opens the connection on the SSO connections page of the admin panel, adds the TXT record shown under Email domains at the company's DNS provider, and chooses Check. The record is `_passflow-sso.<domain>` with the value `passflow-sso-connection=<connection id>`. From then on, while the connection is enabled, only a login through it makes a new account in that domain. The server's host must have turned the check on; otherwise it answers 501 `error.api.connection.domain_check_off`.
+
+### Only SSO
+
+- Read with: `connections_read get`.
+- Call: `connections_write update` (C), as in Change, with one of these switches `true`:
+  - `only_sso_all_users`: this connection becomes the only login of every app. Passwords, passkeys, federated logins and every other connection stop. Only for a connection without `tenant_id`.
+  - `only_sso_domains`: people with an email in a proved domain log in only through this connection. It needs at least one proved domain.
+- Either switch needs an enabled, verified connection and one login through it since it was last a draft. A connection with `domains` also needs `earlier_accounts`: `merge` links the account a person has at their next SSO login, `deactivate` blocks it then and makes a new one. With `merge` an account whose email is verified keeps its password and passkeys; one whose email is not verified loses its other logins, as in "Let an existing account in". For a proved domain the choice counts while both switches are off too. The person chooses; never choose for them.
+- Say first what stops, and that a change that puts the connection back to `draft` then locks those people out until `verify` passes. Read https://docs.usepassflow.com/guides/authentication/sso-only with the person before the first switch.
+
+### Let an existing account in
+
+Without a choice in `earlier_accounts` that counts (see "Only SSO"), an SSO login does not open an account that has the person's email. If the account's email is verified, the login answers `error.sso.email.taken`. If it is not verified, the person gets a new account beside it.
+
+- Read with: `users_read get`, and `connections_read get`: the email must be in `domains`. Note `email_verified` of the user.
+- Say first, when `email_verified` is `false`: the next login through the connection verifies the email and removes every other way in: the password, passkeys, federated logins, phone number and second factors. They do not come back. With `email_verified` `true` the account keeps them.
+- Call: `users_write update` (C), `user_id`, body `{"connection_id": "<connection id>"}`. The next login through the connection links the account.
 
 ### Delete
 
-- Read with: `connections_read get`, and `apps_read list` for apps whose `sign_in_connection_id` is this one.
-- Call: `connections_write delete` (C), `connection_id`. 409 names the apps that still use it. Users linked through it stay.
+- Read with: `connections_read get`. `only_sso_all_users` `true`: the delete answers 409 until it is off.
+- Call: `connections_write delete` (C), `connection_id`. Its people can no longer log in through it. Their accounts stay.
 
 ## Sign in with Google
 

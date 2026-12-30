@@ -1,6 +1,6 @@
 # Statistics
 
-What `stats_read` answers and how to read it. Facts from Passflow server v0.141.1. All times are UTC.
+What `stats_read` answers and how to read it. Facts from Passflow server v0.141.1; `stats_read sso` from v0.206.0. All times are UTC.
 
 ## `stats_read dashboard`
 
@@ -41,7 +41,7 @@ Each point is `{Bucket, Count}`, with capital letters as the server sends them. 
 | `token_refreshes` | Sessions that renewed their tokens. |
 | `registrations` | New accounts. |
 | `api_calls` | Requests, per route group: `auth`, `user`, `admin`, `public`. |
-| `failed_auth` | Failed sign-ins, password changes and resets, token refreshes and passkey sign-ins, per reason: `bad_credentials`, `mfa_failed`, `passkey_failed`, `federated_failed`, `rate_limited`, `expired`, `email_domain_not_allowed`, `other`. |
+| `failed_auth` | Failed sign-ins, password changes and resets, token refreshes and passkey sign-ins, per reason: `bad_credentials`, `mfa_failed`, `passkey_failed`, `federated_failed`, `sso_failed` (v0.206.0), `rate_limited`, `expired`, `email_domain_not_allowed`, `other`. |
 
 ### Reading it right
 
@@ -50,6 +50,31 @@ Each point is `{Bucket, Count}`, with capital letters as the server sends them. 
 - **One app**: pass `app`. Without it you read the project-wide series.
 - **Partial slots**: the first and last slot can be cut by `from` and `to`, and the current slot is still running. Say so.
 - **How far back**: points are kept for 7 days at `hour`, 90 days at `day`, one year at `week` and two years at `month`. Older slots are gone: pick a larger `period` to look further back.
+
+## `stats_read sso`
+
+`GET /stats/sso`, server v0.206.0 or newer. The logins through each SSO connection. `query.period`, `from` and `to` work as on the dashboard; `query.connection_id` picks one connection. There is no `app`.
+
+```json
+{
+  "period": "day",
+  "from": "2026-11-28T00:00:00Z",
+  "to": "2026-12-05T00:00:00Z",
+  "connections": [
+    {
+      "connection_id": "...",
+      "logins":        [{ "bucket": "2026-12-01", "count": 12 }],
+      "failed_logins": [{ "bucket": "2026-12-01", "count": 1 }],
+      "active_users":  [{ "bucket": "2026-12-01", "count": 9 }],
+      "last_login_at": "2026-12-04T09:12:00Z"
+    }
+  ]
+}
+```
+
+- Points are `bucket` and `count` here, in lower case. The connection with the most logins comes first.
+- `active_users` is empty with `period` `hour`. `last_login_at` is the last login whatever the window, and is left out when there is none.
+- `failed_logins` counts every reason together, and only failures that name an app. A SAML response that failed its checks, or a callback without a started login, may be missing here: the server log has it.
 
 ## `stats_read receipts`
 
@@ -70,6 +95,7 @@ The answer is `{receipts: [...]}`, oldest first, by period, then revision. Each 
 
 ## When it does not answer
 
+- **`stats_read sso` answers 404 or 501.** 404 `error.api.connection.not_found`: no connection has that `connection_id`. 501: the server's storage holds no connections.
 - **503 with `api.internal_server_error`.** Statistics are off on this server: `stats.type` is `none`, or its storage is not set up. Say so; there is nothing to read.
 - **`error.native.login.config.errors`.** The settings have errors and this read is closed until they are fixed. Use `passflow-mcp-health`.
 - **400.** A `from`, `to` or receipts `period` in the wrong form.

@@ -9,14 +9,14 @@ Each layer is one OAuth scope. Every layer but `mcp`, which is always granted, i
 - The read switches start on and the write switches start off, whatever the client asked for.
 - **A write layer does not include its read layer.** Change users without View users cannot find a user first. Keep the read layer on with its write layer.
 - With every switch off, the agent still has the `mcp` layer: the projects, the server's status, statistics and users' activity logs (`projects_list`, `project_status`, `stats_read`, `user_activity_read`).
-- Change settings shows a red line: "This allows everything the settings page allows." That covers apps and their secrets, webhooks, sign-in connections, email templates and every server setting.
+- Change settings shows a red line: "This allows everything the settings page allows." That covers apps and their secrets, webhooks, SSO connections, email templates and every server setting.
 
 ## Which layers a task needs
 
 | Task | Layers |
 |---|---|
 | Check health: version, settings errors, storage | `mcp` |
-| Review the settings, apps, webhooks or sign-in connections | `mcp`, `settings:read` |
+| Review the settings, apps, webhooks or SSO connections | `mcp`, `settings:read` |
 | Usage statistics, monthly receipts | `mcp` |
 | Read a user's activity log, by user id | `mcp` |
 | Read a user's activity log, finding the user by email | `mcp`, `users:read` |
@@ -24,7 +24,7 @@ Each layer is one OAuth scope. Every layer but `mcp`, which is always granted, i
 | Tenants, roles, groups, invites | `users:read`, `users:write` |
 | Recover a user's second factor | `users:read`, `users:write`, and a connection approved after a passkey sign-in |
 | Create an app, rotate an app secret | `settings:read`, `settings:write` |
-| Change a setting, an email template, a webhook or a sign-in connection | `settings:read`, `settings:write` |
+| Change a setting, an email template, a webhook or an SSO connection | `settings:read`, `settings:write` |
 | Send a test email or text | `settings:write` |
 
 Never turn on both write layers when one does.
