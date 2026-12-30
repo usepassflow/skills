@@ -368,7 +368,7 @@ Go through the recipes in this order: create, register at the provider, import t
 - Read with: `connections_read list` (query `tenant_id` to narrow). For one company, find its tenant first.
 - Call: `connections_write create` (C).
 - Body for OIDC: `{"name": "Acme", "provider": "oidc", "protocol": "oidc", "tenant_id": "<tenant id>", "enabled": true, "modes": {"broker": true}, "issuer": "https://idp.acme.com", "upstream_oidc": {"client_id": "<client id>", "client_secret": "<client secret>"}, "domains": ["acme.com"]}`. The person makes the client at the provider first. When you show the call, leave the secret out (step 3 of `SKILL.md`).
-- Body for SAML: `{"name": "Acme", "provider": "saml", "protocol": "saml", "tenant_id": "<tenant id>", "enabled": true, "modes": {"broker": true}, "domains": ["acme.com"]}`. The provider's values come with the metadata.
+- Body for SAML: `{"name": "Acme", "provider": "saml", "protocol": "saml", "tenant_id": "<tenant id>", "enabled": true, "modes": {"broker": true}, "domains": ["acme.com"]}`. The provider's values come with the metadata. The email is read from the NameID; when the provider sends it in an attribute, name that attribute in `"saml": {"email_attribute": "..."}`.
 - `tenant_id`: the company. Left out, the connection serves the whole project, and its name shows on the login page of every app with `supports_sso`. `tenant_id`, `provider` and `protocol` never change later.
 - `domains`: the company's email domains, each exact: `acme.com` does not cover `eu.acme.com`. A SAML connection without one logs nobody in. A public mail domain such as `gmail.com` is refused.
 - `jit.enabled` is true when left out, so first logins create users; send `"jit": {"enabled": false}` when the person does not want that.

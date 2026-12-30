@@ -102,7 +102,7 @@ Check each one before the first write. If one fails, stop and tell the person wh
 - **Prefer the admin panel when a person needs to see a secret on screen.** For an existing app's secret: Apps, the app, its client secret. Then you never hold it.
 - **Never more than named.** Never block, delete or end the sessions of a user the person did not name. Never `settings_write update` a section you did not read first. The admin identity user cannot be changed (the server answers 404).
 - **Real traffic.** `services_test email` sends the welcome email to a real address. `services_test sms` sends a real text. `webhooks_write test` sends a real request to the receiver. Say so before you call.
-- **Deletes.** Say what goes with the object: a deleted user's sessions, tokens and data; a deleted app's sign-ins; a deleted webhook's pending deliveries. an SSO connection's logins. A connection with `only_sso_all_users` on cannot be deleted (409).
+- **Deletes.** Say what goes with the object: a deleted user's sessions, tokens and data; a deleted app's sign-ins; a deleted webhook's pending deliveries; a deleted SSO connection's logins. A connection with `only_sso_all_users` on cannot be deleted (409).
 - **No retry without a read.** Creates and rotates are not idempotent.
 
 ## Verification
