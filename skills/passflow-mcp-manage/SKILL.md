@@ -1,6 +1,6 @@
 ---
 name: passflow-mcp-manage
-description: Changes a Passflow project through the Passflow admin MCP, one confirmed call at a time - users, tenants, roles and groups, invites, apps and M2M apps, settings, email templates, webhooks and enterprise sign-in connections (OIDC, SAML). Use when asked to create, update, block, unblock or delete a user, end a user's sessions, issue a password reset token, recover a lost second factor, invite someone, create an app or rotate its secret, change a setting, set up Sign in with Google, or add, test or rotate a webhook. Reads the object before it writes, asks for a write layer only when the task needs it, and keeps secrets out of the chat: a secret goes where the person names, and into the chat only once, when the person must copy it by hand. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for read-only checks (use passflow-mcp-health) or for logs and statistics (use passflow-mcp-activity).
+description: Changes a Passflow project through the Passflow admin MCP, one confirmed call at a time - users, tenants, roles and groups, invites, apps and M2M apps, settings, email templates, webhooks and SSO connections (OIDC, SAML). Use when asked to create, update, block, unblock or delete a user, end a user's sessions, issue a password reset token, recover a lost second factor, invite someone, create an app or rotate its secret, change a setting, set up Sign in with Google or a company's SSO, or add, test or rotate a webhook. Reads the object before it writes, asks for a write layer only when the task needs it, and keeps secrets out of the chat: a secret goes where the person names, and into the chat only once, when the person must copy it by hand. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for read-only checks (use passflow-mcp-health) or for logs and statistics (use passflow-mcp-activity).
 compatibility: Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage; any MCP client with Streamable HTTP and OAuth, such as Claude Code or Codex.
 license: MIT
 ---
@@ -16,7 +16,7 @@ Eleven actions answer a credential: a password reset token, a 2FA bypass code or
 Tool names are written bare here (`users_write`). A client shows them with a prefix, in Claude Code `mcp__<server name>__users_write`; `passflow` is the server name `passflow-mcp-connect` uses, so `mcp__passflow__users_write`.
 
 - `references/tools.md`: every tool and action, its layer, whether it is confirmed (C) and whether it answers a credential (K).
-- `references/recipes.md`: one block per task, with the read before, the call, the body, the answer and the check after, including Sign in with Google.
+- `references/recipes.md`: one block per task, with the read before, the call, the body, the answer and the check after, including Sign in with Google and a company's SSO connection.
 - `references/secrets.md`: the credential actions, what each value opens, and where it goes.
 
 ## Preconditions
@@ -30,7 +30,7 @@ Check each one before the first write. If one fails, stop and tell the person wh
    | Task | Layers (connect-screen switches) |
    |---|---|
    | Users, tenants, roles, groups, invites, 2FA recovery | `users:read` and `users:write` (View users, Change users) |
-   | Apps, M2M apps, settings, email templates, webhooks, sign-in connections, test email or SMS | `settings:read` and `settings:write` (View settings, Change settings) |
+   | Apps, M2M apps, settings, email templates, webhooks, SSO connections, test email or SMS | `settings:read` and `settings:write` (View settings, Change settings) |
 
    A layer is missing: stop. Name the exact switches to turn on, and send the person to the Reconnect step of `passflow-mcp-connect`. Never ask for both write layers when one does. Say that Change settings allows everything the settings page allows.
 4. **The settings are valid.** Call `project_status`. If `settings_errors.errors` is not empty, stop: every write is refused after its confirmation until the settings are fixed in the admin panel. `passflow-mcp-health` explains each error.
@@ -44,7 +44,7 @@ Check each one before the first write. If one fails, stop and tell the person wh
    - A user update, an app update and a tenant update change only the fields you send.
    - An app update replaces each top-level member you send whole (a nested block is never merged), and must send `name`.
    - A settings update writes each top-level section you send whole and keeps the others. Send the whole section as you read it, with your change, and masked values echoed exactly as read.
-   - A webhook update and a sign-in connection update replace the settings. Start from `get`.
+   - A webhook update and an SSO connection update replace the settings. Start from `get`.
    - `set_app_data`, `set_additional_data` and `add_identity` take the whole list. Read it, then send it back with your change.
 
 3. **Ask in chat, or not.** Make the call without a question in the chat only when all five are true:
@@ -102,7 +102,7 @@ Check each one before the first write. If one fails, stop and tell the person wh
 - **Prefer the admin panel when a person needs to see a secret on screen.** For an existing app's secret: Apps, the app, its client secret. Then you never hold it.
 - **Never more than named.** Never block, delete or end the sessions of a user the person did not name. Never `settings_write update` a section you did not read first. The admin identity user cannot be changed (the server answers 404).
 - **Real traffic.** `services_test email` sends the welcome email to a real address. `services_test sms` sends a real text. `webhooks_write test` sends a real request to the receiver. Say so before you call.
-- **Deletes.** Say what goes with the object: a deleted user's sessions, tokens and data; a deleted app's sign-ins; a deleted webhook's pending deliveries. A sign-in connection that an app uses as its sign-in connection cannot be deleted (409).
+- **Deletes.** Say what goes with the object: a deleted user's sessions, tokens and data; a deleted app's sign-ins; a deleted webhook's pending deliveries. an SSO connection's logins. A connection with `only_sso_all_users` on cannot be deleted (409).
 - **No retry without a read.** Creates and rotates are not idempotent.
 
 ## Verification
@@ -129,4 +129,9 @@ Check each one before the first write. If one fails, stop and tell the person wh
 - **Webhook create or update answers 400.** `encryption` must be `"off"` or `"jwe"` with an `encryption_key`; `apps` and `events` must each be `["*"]` or a list of existing app ids and event names from `webhooks_read event_types`; `secret` in the body is refused.
 - **Webhook rotate answers `error.api.webhook.rotation_pending`.** The previous secret still signs for 24 hours after a rotate. Rotate again after `previous_secret_expires_at`.
 - **Settings update answers `error.server.update.settings.masked.value.unknown`.** A masked value does not match a stored one. Read the settings again and echo the masked values exactly.
-- **A connection delete answers 409 naming apps.** Those apps use it as their sign-in connection. Change their `sign_in_connection_id` first, with the person's yes.
+- **A connection delete, or an update that turns it off, answers 409 `error.api.connection.only_sso.in_force`.** It is the only login of every app. Turn `only_sso_all_users` off first, with the person's yes.
+- **A connection create or update answers 400 for a field.** The body is decoded strictly. `app_ids` of a connection and `sign_in_connection_id` of an app no longer exist from server v0.206.0: turn on `supports_sso` in the app instead. `error.api.connection.immutable_field`: that field never changes, so make a new connection.
+- **409 `error.api.connection.changed`.** Someone saved the connection since you read it. Read it again and start from there.
+- **A connection went back to `draft` after an update.** The change touched the client, its secret, an endpoint or the SAML settings. Nobody logs in through it until `connections_write verify` passes.
+- **An SSO switch answers 400 or 409 `error.api.connection.only_sso.*` or `error.api.connection.earlier_accounts.required`.** A condition in "Only SSO" of `references/recipes.md` is not met.
+- **An app gets 403 `error.api.app.m2m.native_api`.** The request names an M2M app on the login API (`/auth`, `/user`), which server v0.209.0 and newer refuse. The worker gets its token at `/oauth2/token`; people log in through an app of another type.

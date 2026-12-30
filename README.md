@@ -35,11 +35,11 @@ A skill runs on two paths. On the developer's machine (`npx passflow integrate`,
 | Skill | For |
 |---|---|
 | `passflow-mcp-connect` | Connect an MCP client to a Passflow server's admin MCP, pick the layers, write Claude Code's permission rules, reconnect, disconnect |
-| `passflow-mcp-health` | Read-only: version, settings errors, storage, a review of settings, apps, webhooks and sign-in connections |
-| `passflow-mcp-manage` | Confirmed changes to users, tenants, invites, apps, settings, webhooks and sign-in connections |
+| `passflow-mcp-health` | Read-only: version, settings errors, storage, a review of settings, apps, webhooks and SSO connections |
+| `passflow-mcp-manage` | Confirmed changes to users, tenants, invites, apps, settings, webhooks and SSO connections |
 | `passflow-mcp-activity` | Read-only: a user's activity log and the project's usage statistics |
 
-They need Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage, and admin panel 0.40.0 or newer for the connect screen. Each has `SKILL.md` and `references/`, with `references/tools.md`, the server's 22 tools (20 on a server before v0.152.0), the same in all four. They hold no code and no `scripts/`. Write layers start off on the connect screen; a destructive or credential action runs only after the person agrees to that exact call.
+They need Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage, and admin panel 0.40.0 or newer for the connect screen. Each has `SKILL.md` and `references/`, with `references/tools.md`, the server's 24 tools (22 on a server before v0.185.0, 20 before v0.152.0), the same in all four. They hold no code and no `scripts/`. Write layers start off on the connect screen; a destructive or credential action runs only after the person agrees to that exact call.
 
 ## Install
 

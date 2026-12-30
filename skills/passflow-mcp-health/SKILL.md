@@ -1,6 +1,6 @@
 ---
 name: passflow-mcp-health
-description: Checks a Passflow project's health through the Passflow admin MCP, read-only. Use when asked whether a Passflow server is up, which version it runs, why the admin panel shows settings errors, whether a storage is down, or to review the settings, apps, webhooks and sign-in connections for mistakes before or after a change. Calls project_status, settings_read, apps_read, webhooks_read and connections_read, and never changes anything or reads a secret. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for making a fix (use passflow-mcp-manage) or for user activity and statistics (use passflow-mcp-activity).
+description: Checks a Passflow project's health through the Passflow admin MCP, read-only. Use when asked whether a Passflow server is up, which version it runs, why the admin panel shows settings errors, whether a storage is down, or to review the settings, apps, webhooks and SSO connections for mistakes before or after a change. Calls project_status, settings_read, apps_read, webhooks_read and connections_read, and never changes anything or reads a secret. Needs the Passflow MCP tools (projects_list); without them, follow passflow-mcp-connect first. Not for making a fix (use passflow-mcp-manage) or for user activity and statistics (use passflow-mcp-activity).
 compatibility: Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage; any MCP client with Streamable HTTP and OAuth, such as Claude Code or Codex.
 license: MIT
 ---
@@ -9,7 +9,7 @@ license: MIT
 
 ## What this does
 
-Reads a Passflow project's status through its admin MCP: the server version, the settings errors and the storage health. When the person asks for it, it also reviews the settings, apps, webhooks and sign-in connections. You report what is wrong, worst first, with where it is and how to fix it.
+Reads a Passflow project's status through its admin MCP: the server version, the settings errors and the storage health. When the person asks for it, it also reviews the settings, apps, webhooks and SSO connections. You report what is wrong, worst first, with where it is and how to fix it.
 
 This skill is read-only. You call no write tool, you never pass `confirm`, and you never call `apps_read secret`. A fix goes to `passflow-mcp-manage` or the admin panel.
 
@@ -18,7 +18,7 @@ Tool names are written bare here (`project_status`). A client shows them with a 
 ## Preconditions
 
 1. **The Passflow MCP tools are listed.** `projects_list` is among your tools. If it is not, follow `passflow-mcp-connect` first.
-2. **The layers.** `project_status` needs only `mcp`, which every connection has. A review of settings, apps, webhooks or sign-in connections needs `settings:read` (View settings on the connect screen). Ask for it only when the person asked for that review. Never ask for a write layer.
+2. **The layers.** `project_status` needs only `mcp`, which every connection has. A review of settings, apps, webhooks or SSO connections needs `settings:read` (View settings on the connect screen). Ask for it only when the person asked for that review. Never ask for a write layer.
 3. **The project.** Call `projects_list`. With several projects, ask the person which one, and pass `project` on every call. A self-hosted server has one project, `default`.
 
 ## Steps
@@ -41,7 +41,7 @@ Tool names are written bare here (`project_status`). A client shows them with a 
    - `settings_read get`. Secrets come back masked. Never copy a masked value into the chat.
    - `apps_read list`, then `apps_read get` for each app the person cares about.
    - `webhooks_read list`, and `webhooks_read deliveries` for an endpoint that looks wrong.
-   - `connections_read list`, then `connections_read get` for a connection an app signs in through.
+   - `connections_read list`, then `connections_read get` for each SSO connection the person cares about. A connection names no app: it serves every app with `supports_sso` on.
 
    Check each one against `references/review-checklist.md`.
 
