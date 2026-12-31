@@ -13,6 +13,8 @@ claude --version
 env | grep -E '^MCP_(SDK_GENERATION|PROTOCOL_NEGOTIATION)='
 ```
 
+`claude --version` shows the installed program. A session that was open during an update can still run an older one, which may not be able to show the question. So the person first restarts Claude Code, or checks the version of this session in `/status`.
+
 Passflow can ask when the version is 2.1.323 or newer and the second command prints nothing. With any other result, or when you cannot tell, take these nine tools out of `allow` and put them under `ask`: `apps_read`, `users_write`, `tenants_write`, `invites_write`, `apps_write`, `settings_write`, `webhooks_write`, `connections_write` and `user_import_write`. The first eight hold actions marked C or C\*, and an older server also asks before some actions of `user_import_write`.
 
 Claude Code's documentation (https://code.claude.com/docs/en/mcp) says that from 2.1.323 on it connects only through the client that supports MCP protocol 2026-07-28; the question itself was tested with 2.1.358.
