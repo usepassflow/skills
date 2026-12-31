@@ -36,10 +36,10 @@ A skill runs on two paths. On the developer's machine (`npx passflow integrate`,
 |---|---|
 | `passflow-mcp-connect` | Connect an MCP client to a Passflow server's admin MCP, pick the layers, write Claude Code's permission rules, reconnect, disconnect |
 | `passflow-mcp-health` | Read-only: version, settings errors, storage, a review of settings, apps, webhooks and SSO connections |
-| `passflow-mcp-manage` | Confirmed changes to users, tenants, invites, apps, settings, webhooks and SSO connections |
+| `passflow-mcp-manage` | Changes to users, tenants, invites, apps, settings, webhooks and SSO connections, and how to organise projects, environments, apps and tenants |
 | `passflow-mcp-activity` | Read-only: a user's activity log and the project's usage statistics |
 
-They need Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage, and admin panel 0.40.0 or newer for the connect screen. Each has `SKILL.md` and `references/`, with `references/tools.md`, the server's 24 tools (22 on a server before v0.185.0, 20 before v0.152.0), the same in all four. They hold no code and no `scripts/`. Write layers start off on the connect screen; a destructive or credential action runs only after the person agrees to that exact call.
+They need Passflow server v0.141.1 or newer with the admin panel on and an SQL or DynamoDB storage, and admin panel 0.40.0 or newer for the connect screen. Each has `SKILL.md` and `references/`, with `references/tools.md`, the same in all four: how a project is organised, the server's 24 tools (22 on a server before v0.185.0, 20 before v0.152.0) and Passflow Cloud's account tools. They hold no code and no `scripts/`. Write layers start off on the connect screen. Once one is on, Passflow asks the person only before the actions marked C or C\* in `references/tools.md`, and the skill adds no question of its own to a change the person asked for. The one exception is on Passflow Cloud: adding or removing a custom domain needs a yes in the chat first. The agent can still ask for a missing fact, such as where a credential goes. An older server asks before more actions.
 
 ## Install
 
@@ -114,7 +114,7 @@ The `passflow-mcp-*` skills are not in `skills/index.json`: no stack picks them,
 
 ## Checks
 
-`bash tools/check.sh` runs the repository checks: JSON files parse, the exact fields of `skills/index.json` and its copies, skill frontmatter, `skills/index.json` against the skill folders, shellcheck, identical `scripts/lib.sh` copies, the `passflow-mcp-*` skills (named so, no `scripts/`, an identical `references/tools.md`), content rules, and `tools/test.sh`, the detection tests against the fixtures in `tools/fixtures/`. CI runs it on every pull request. It needs `jq` and `shellcheck`.
+`bash tools/check.sh` runs the repository checks: JSON files parse, the exact fields of `skills/index.json` and its copies, skill frontmatter, `skills/index.json` against the skill folders, shellcheck, identical `scripts/lib.sh` copies, the `passflow-mcp-*` skills (named so, no `scripts/`, an identical `references/tools.md`), the (C) and (K) marks in `references/recipes.md` against the C and K columns of `references/tools.md` (neither is compared with a server), content rules, and `tools/test.sh`, the detection tests against the fixtures in `tools/fixtures/`. CI runs it on every pull request. It needs `jq` and `shellcheck`.
 
 ## Licence
 

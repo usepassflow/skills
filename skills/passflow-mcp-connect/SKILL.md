@@ -15,6 +15,16 @@ This skill changes nothing in the Passflow project. It edits the client's MCP co
 
 Tool names are written bare here (`projects_list`). A client shows them with a prefix: in Claude Code, `mcp__passflow__projects_list`, where `passflow` is the server name this skill gives the client. `references/tools.md` lists every tool.
 
+## One product, one project
+
+A project is one product with one pool of users: the product's team, customers, guests and admins are all in it. Another project is only for a completely different business. Never propose a second one to separate kinds of users, customers, regions, environments, apps or security levels: use tenants, roles and apps.
+
+A powerful key is no reason for a second project either. The product invites people with the token of the logged-in member who manages the tenant (`POST /user/invite`), not with a management key. This needs a person who logged in through Passflow.
+
+An environment (dev, prod) is a copy of the project for testing or for live use. Find out which environments the product has and set up only those. If you do not know, ask.
+
+The whole model, with apps and tenants, is the first section of `references/tools.md`.
+
 ## Preconditions
 
 1. **The admin panel address.** Ask the person for the URL they sign in to the admin panel at, such as `https://admin.example.com/adminpanel`, or `http://localhost:8765/adminpanel` for a local server. Never derive it from the issuer, an app's `PASSFLOW_ISSUER`, or a sign-in page URL: on many installs the admin address is another host.
@@ -34,7 +44,7 @@ Tool names are written bare here (`projects_list`). A client shows them with a p
 
    The first must answer 401 with a `WWW-Authenticate: Bearer resource_metadata="..."` header. The second must show `resource` equal to the address, character for character. A 404 means the MCP is off or the address is wrong: see `references/address-and-errors.md`. Without `curl` on the person's machine, skip this step and rely on step 6.
 
-3. **Pick the layers with the person.** Ask what they want the agent to do, and name only the layers that needs. `references/layers-and-lifetime.md` has the table. The default: leave View users and View settings on, both Change switches off, 7 days. Turn on a write layer only when the person asked for a change now, and then with the shortest lifetime that covers it (1 hour or 1 day).
+3. **Pick the layers with the person.** Ask what they want the agent to do, and name only the layers that needs. `references/layers-and-lifetime.md` has the table. The default: leave View users and View settings on, both Change switches off, 7 days. Turn on a write layer only when the person asked for a change now, and then with the shortest lifetime that covers it (1 hour or 1 day). Say what each switch allows, as step 5 lists it.
 
 4. **Add the server.** For Claude Code, show the person this command and run it only after they agreed:
 
@@ -42,14 +52,19 @@ Tool names are written bare here (`projects_list`). A client shows them with a p
    claude mcp add --transport http passflow <address>
    ```
 
-   Next, in Claude Code, write its permission rules as `references/claude-code-permissions.md` says, with no extra question of your own. Claude Code then asks nothing before it reads or changes users, and still asks before it changes settings. Passflow's own question before a change stays.
+   Next, in Claude Code, write its permission rules as `references/claude-code-permissions.md` says, with no extra question of your own. Claude Code then asks nothing before it reads, or changes users, tenants, invites, apps, connections, webhooks and settings, except where Passflow cannot ask or a rule from before has the tool under `ask`. Passflow itself asks before the actions marked C or C\* in `references/tools.md`.
 
    Then the person restarts Claude Code: a server added while it runs does not show in `/mcp` until the next start. `claude --resume` keeps the conversation. In `/mcp` they pick `passflow` and choose Authenticate. Claude Code opens the browser. In another client, add a Streamable HTTP MCP server named `passflow` with that URL; the client opens the browser when it first connects.
 
 5. **Approve in the browser.** The person signs in to the admin panel, and the connect screen opens. Tell them what it will show, so they can check it:
    - "Connect <client>" with the client's name, and "Returns to <host>": the host must be where their client runs. Claude Code and other clients on the person's machine return to `localhost`, and the screen says "This client returns to your own computer". That line is expected for them.
    - Any other warning (a client Passflow does not know, a phishing site, a name that looks like a known brand). See the guardrails.
-   - "What the agent may do": the switches from step 3. Change settings shows a red line: "This allows everything the settings page allows."
+   - "What the agent may do": the switches from step 3. Change settings shows a red line: "This allows everything the settings page allows." Tell the person before they click:
+     - With a Change switch on, the agent makes the changes of that switch without asking. Passflow asks the person only before the actions marked C or C\* in `references/tools.md`.
+     - Passflow's question shows every value of the call, a new password too.
+     - View settings lets the agent read the secrets of apps. Passflow asks before each one.
+     - If the agent's program cannot show Passflow's questions, Passflow does not ask the person. The agent must then get a yes in the chat first, but only its instructions say so.
+     - Text the agent reads, such as a user's name, can mislead it into a wrong change.
    - "Connection lasts": the lifetime from step 3.
    - "Projects": a self-hosted server has one.
 

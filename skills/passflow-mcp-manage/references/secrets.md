@@ -1,15 +1,16 @@
 # Credential answers
 
-Eleven actions answer a credential. Each one is confirmed. The server's audit records that the answer held a credential (`credential: true`), never the value. This file says what each value opens, for how long, where it should go, and what you say in the chat instead of the value. The field each one comes in is in the credential table of `tools.md`.
+Twelve actions answer a credential. The C column of `tools.md` says before which of them Passflow asks the person. Three can run without that question: `invites_write create`, `clients_write create_token`, and `apps_write create` with only plain fields. The server's audit records that the answer held a credential (`credential: true`), never the value. This file says what each value opens, for how long, where it should go, and what you say in the chat instead of the value. The field each one comes in is in the credential table of `tools.md`.
 
-## The eleven actions
+## The twelve actions
 
 | Tool and action | What it opens | How long |
 |---|---|---|
 | `users_write reset_password_token` | A password change for that user, on the app named by `app_id` | Until it expires, or the account's address or password changes |
 | `user_2fa_recovery bypass_code` | One sign-in past the user's second factor | Until `expires_at` |
 | `user_2fa_recovery reset_link` | Replacing the user's authenticator app | Until `expires_at` |
-| `invites_write create` | Joining as the invited person (tenant, group, role) | Until used, deleted, or `invitation.expires_at` |
+| `invites_write create` | Joining as the invited person (tenant, group, role). `invitation.token` opens the same as `link`: treat both the same | Until used, deleted, or `invitation.expires_at` |
+| `clients_write create_token` | Registering OAuth clients at this server. Shown only here | Until it expires, its `max_uses` are used up, or it is revoked |
 | `apps_read secret` | Token requests as the app; it is also the app's request-signing key | Until rotated |
 | `apps_write create` | Same, for the new app | Until rotated |
 | `apps_write rotate_secret` | Same; the old secret stops working at once for token requests | Until rotated |
@@ -18,30 +19,64 @@ Eleven actions answer a credential. Each one is confirmed. The server's audit re
 | `webhooks_write create` | Signing deliveries as this server. Shown only here | Until rotated |
 | `webhooks_write rotate_secret` | Same; the old secret also signs for 24 hours | Until rotated |
 
-No read shows these values again: `apps_read get`, `webhooks_read`, `invites_read` and the user reads leave them out. Only `apps_read secret` shows an existing app's secret, and it is a credential action too.
+No read shows these values again: `apps_read get`, `webhooks_read`, `invites_read`, `clients_read` and the user reads leave them out. Only `apps_read secret` shows an existing app's secret, and it is a credential action too.
 
-## Before the call: agree where it goes
+## Where the value goes
 
-Ask the person where the value should go before you make the call, and say it in the call you show (step 3 of `SKILL.md`). Take the first that fits:
+1. **The person named a place:** an env file, another file, a secret manager, the chat. The value goes there. Name the place in the text before the call. Only in this case do you make a file ("Writing it"). The chat needs no file and no file tool: show the value once, in a code block, and say that you will not show it again.
+2. **They named no place, and the only use of the value is to hand it over:** ask where it goes, before the call. That is a question about a missing fact, not a second yes. These are:
+   - `users_write reset_password_token` and `user_2fa_recovery bypass_code`.
+   - `apps_read secret`. "Show me the secret" names the chat.
+   - `invites_write create` without `send_to_email: true`. Offer the email first: then nothing is left to place.
+   - `user_2fa_recovery reset_link`, only when Passflow cannot email the user: in `users_read get`, `email_verified` is not `true`, or `email_undeliverable` is `true`. Otherwise Passflow emails the link: call without this question. If the answer says `email_sent: false`, say so, and if the person named no place, ask then where the link goes.
+3. **They named no place, for any other credential:** a new app, M2M app or webhook, a rotate, `clients_write create_token`. Make no file, do not ask, do not stop. After the call say in one or two sentences that the value is not saved anywhere, that it is in this session's transcript, and that the person can name a place now or get it later:
 
-1. **The place that uses it.** An app's secret goes into the app's environment as `PASSFLOW_CLIENT_SECRET`, through the person's secret manager or the env file they name. A webhook secret goes into the receiver's config, as the variable name the person gives. An M2M secret goes where the M2M client reads it.
-2. **The user, by email.** An invite with `send_to_email: true` and a 2FA reset link (`email_sent: true`) reach the user without you. Do not send the value anywhere else.
-3. **A file outside the repository.** Offer one by default, such as `~/.config/passflow/<name>.env`. A file inside the repository only when the person asks for it and git ignores it: check with `git check-ignore -q <path>`. Not ignored: say so and ask before you write; offer the path outside the repository, or adding the file to `.gitignore`.
-4. **The chat, once.** Only when the person must copy the value by hand (a bypass code read out to a user on the phone, a secret pasted into a provider's dashboard). Show it once, in a code block, and say it will not be shown again.
+   | Credential | Later |
+   |---|---|
+   | App secret | The admin panel (Apps, the app), or `apps_read secret`: Passflow asks. By default an app of type `spa` or `cli` needs none: say that instead, and never put the value in the app's code |
+   | M2M secret | `m2m_rotate_secret`: Passflow asks, and the old secret stops at once |
+   | Webhook secret, after a create | `webhooks_write rotate_secret`: Passflow asks |
+   | Webhook secret, after a rotate | For 24 hours the old secret signs too, and Passflow refuses another rotate. After that only the new secret signs, and `webhooks_write rotate_secret` gives another one. So the person names a place now if they can |
+   | Token for registering clients | `clients_write revoke_token` with its `jti` (`clients_read tokens` lists it), then a new one |
 
-The person asked for the value without saying where: ask. Do not pick the chat by default.
+A link that Passflow sent by email is written nowhere and sent nowhere else, unless the person also named a place for it. An invite that bank lock holds (`bank_lock_request` in the answer) has no credential and sent no email: see "Answers" in `tools.md`.
+
+Never print a value in the chat unless the person asked to see it there. It is in your transcript in every case: the model's provider gets that, and a client can keep it in a file on this computer, as Claude Code does. Say so once.
 
 ## Writing it
 
-- Write the value with a file tool, or into the secret manager with the command the person gave. Never echo it in a shell command that prints it, and never `cat` the file afterwards.
-- Make the file owner-only before the value goes in. A new file: create its folder and the empty file owner-only, `(umask 077; mkdir -p ~/.config/passflow && touch <path>)`. An existing file: `chmod 600 <path>`. Then write. Without a shell you cannot do this: say so before the call, and ask the person to create the file owner-only first (the same command, in their terminal), or to use their secret manager.
-- An env file: write `NAME=value` on its own line. Keep the other lines. Do not write a variable the person did not name.
-- Never put the value in a commit, a log line, a code comment, a test, a README, or a file git tracks.
-- The value reaches you in the tool answer, and your file write carries it. A client may show tool calls and answers on screen. If the person wants nobody to see the value, say so before the call: the admin panel is then the better place (Apps, the app, its client secret), or a person at the receiving end.
+Make the place ready with one command, so that the client asks at most once: before the call, or when the person names the place after it. `<folder>` and `<name>` are the two parts of `<file>`. Write full paths, without `~`, and keep the single quotes. `NAME` is the variable: only letters, digits and `_`, and no prefix that puts the value into browser code, such as `VITE_` or `NEXT_PUBLIC_`. If the person chose such a name, say why it does not work and ask for another.
+
+```sh
+mkdir -p '<folder>' && git -C '<folder>' check-ignore -q '<name>' && test ! -L '<file>' && touch '<file>' && chmod 600 '<file>' && mktemp -d && sed -nE 's/^[[:space:]]*(export[[:space:]]+)?NAME[[:space:]]*=.*/NAME is taken/p' '<file>'
+```
+
+It prints a new folder that only the owner can open: `<dir>`. Say that only the owner can read the file from then on. Never open an env file with a file tool: its other secrets would enter the transcript.
+
+- **It also prints `NAME is taken`:** the command below adds a second line and does not remove the old one. Many programs take the last line, but some take the first, such as Deno. Use the name again only for the same secret, as after a rotate, and say that the person must delete the old line before the program starts again. Otherwise use another name and check it the same way. If the person chose the name, or you do not know which secret the line holds, ask first.
+- **It prints nothing, not even an error:** git tracks the file or does not ignore it, or the file is a link. Do not write there. Say so, and ask for another place. If the file is not a link and git does not track it, you can offer to add it to `.gitignore`.
+- **git says `not a git repository`:** run it again without the git part.
+- **Another step fails or is refused, the path holds a single quote, or you have no file tool:** ask for another place. Before you have one, make no call.
+
+A secret manager needs only `mktemp -d`. Ask for another place before the call when its command takes the value only as an argument, and for a file in another format, such as JSON or YAML: you cannot add the value there without reading the file.
+
+After the call, write the value to `<dir>/value` with a file tool, nowhere else. Never put it in a shell command.
+
+- **An env file, or a new file that is not JSON or YAML:** write `NAME=value`. Put the value in single quotes when it holds a character such as `&`, as a link does. Then run this command. It prints nothing, and it only adds lines:
+
+  ```sh
+  echo >> '<file>' && cat '<dir>/value' >> '<file>' && echo >> '<file>' && rm -r '<dir>'
+  ```
+- **A secret manager:** write only the value, with no line break after it, then run `<command> < '<dir>/value' && rm -r '<dir>'`. Never give the value as an argument: other programs and the shell's history can see it.
+
+If a command fails, the value is still in `<dir>/value`: say where, and do not repeat the Passflow call. When the cause is gone, run the same command again. If the call did not run, delete `<dir>`.
+
+Use the variable name the person gave, else the usual one, such as `PASSFLOW_CLIENT_SECRET`, and say which. Never put the value in a commit, a log, a comment, a test, or a file that git tracks. A client may show it on screen: if nobody must see it, say before the call that the admin panel is better.
 
 ## What you say instead of the value
 
-- "The new webhook secret is in `~/.config/passflow/webhook.env` as `WEBHOOK_SECRET`. It is not shown again."
+- "The new webhook secret is in `server/.env.local` as `WEBHOOK_SECRET`. It is not shown again."
+- "The M2M app's secret is not saved anywhere. It is only in this session's transcript. Name a place for it now, or rotate it later: Passflow asks you first, and the old secret stops at once."
 - "The app's new secret is in your secret manager as `PASSFLOW_CLIENT_SECRET`. The old one stopped working; restart the servers that use it."
 - "The invite went to ann@example.com by email."
 - "The reset link went to the user by email. It works until <expires_at>."
@@ -50,15 +85,13 @@ Refer to the value by where it is, never by its characters. Do not show a prefix
 
 ## After a rotate
 
-- **App secret.** The old secret fails at once for token requests, and within 30 minutes on every Passflow server for request signing. Every server that uses it fails until it has the new one. Refresh tokens issued before the rotation are refused, so every user of the app signs in again; a server that holds an earlier copy can still accept one at `POST /auth/refresh` for up to 30 minutes. Say so before the call, and after it name the env variable to update.
-- **M2M secret.** The old secret fails at once. Every client that uses it needs the new one.
-- **Webhook secret.** The old secret also signs for 24 hours (`previous_secret_expires_at`), so the receiver can switch over. A second rotate within those 24 hours is refused with `error.api.webhook.rotation_pending`.
+The recipe of each rotate says what stops and when: say so before the call. After it, name the variable to update. Every server that uses an app or M2M secret needs the new one at once. The receiver of a webhook can switch over until `previous_secret_expires_at`.
 
 ## Secrets you send
 
-Some bodies carry a secret the person gives you: an email or SMS provider password or key in `settings_write update`, an upstream OIDC `client_secret` in `connections_write create` or `update`. When you show the call, name the field and leave the value out ("`client_secret`: the value you gave, not shown"). The value still travels in the call, and a client may show tool calls and its confirmation question on screen. If nobody should see it, the person makes the change in the admin panel.
+Some bodies carry a secret the person gives you: a user's password in `users_write create` or `update`, an email or SMS provider password or key in `settings_write update`, an upstream OIDC `client_secret` in `connections_write create` or `update`. In the chat, name the field and leave the value out ("`client_secret`: the value you gave, not shown"). The value still travels in the call. A client may show tool calls on screen, and when Passflow asks, its question shows the whole body. Say so before the call. If nobody should see the value, the person makes the change in the admin panel.
 
 ## Lost or leaked
 
-- **The value was lost before it reached its place** (the write failed, the session ended): do not repeat the call blindly. Read the object first. For an app, M2M app or webhook, a rotate gives a new value; the previous one is replaced. For an invite, delete the old invite and create a new one. For a reset token, bypass code or reset link, issue a new one; treat the earlier one as live until its `expires_at`.
-- **The value appeared somewhere it should not** (the chat by mistake, a tracked file, a log): say so plainly, then offer the rotate (app, M2M app, webhook) or the delete (invite). Remove it from the file. If it reached a commit, say the commit holds it and that the person must rotate, because rewriting history does not take it back from copies.
+- **The value was lost** (the write failed and `<dir>/value` is gone, or the session ended): do not repeat the call blindly. Read the object first. The table under "Where the value goes" says how to get a new one. For an invite, delete the old one, then create a new one: a new invite does not always end the old one. For a reset token, bypass code or reset link, issue a new one. A new code or link ends the earlier one; an earlier reset token can work until it expires.
+- **The value appeared somewhere it should not** (the chat by mistake, a tracked file, a log): say so plainly, then offer the rotate (app, M2M app, webhook), the delete (invite) or the revoke (a token for registering clients). Remove it from the file. If it reached a commit, say the commit holds it and that the person must rotate, because rewriting history does not take it back from copies.

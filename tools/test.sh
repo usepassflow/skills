@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Black-box tests for the detection stage and the scans of skills/<name>/scripts/verify.sh
-# and for the index.json copies.
+# and for the index.json copies, and of tools/recipe-marks.sh.
 #
 # Each detection case copies a fixture from tools/fixtures/ into a temp dir and runs
 # `verify.sh static --dir <copy>`. Refused cases expect exit 2 and a REFUSED line
@@ -359,6 +359,127 @@ for f in components/alias lib/sibling lib/suffix lib/ui/parent lib/ui/forms/deep
 done
 expect_line leak-nextjs "REQ-26 nextjs: import through a helper in lib/" 'uses the server-only Passflow module: .*/hop\.tsx'
 expect_line clean-nextjs "REQ-26 nextjs: unrelated passflow modules pass" '^PASS guardrails'
+
+echo "# (C) and (K) marks of the recipes"
+# REQ-28: tools/recipe-marks.sh compares each (C) and (K) mark of a recipes.md with the C and K columns of a tools.md and
+# names the file, the line and the action. C* in the column accepts any mark. A mark away from its action is a problem
+# of its own. An indented call is read too, and so is an alternate after a lone (K).
+MARKS="$WORK/marks"
+mkdir -p "$MARKS"
+cat >"$MARKS/tools.md" <<'EOF'
+### users_read (users:read)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `get` | `GET /users/{user_id}` | | | | |
+
+### users_write (users:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `update` | `PUT /users/{user_id}` | | yes | C* | |
+| `block` | `PUT /users/{user_id}/block` | | | | |
+| `unblock` | `PUT /users/{user_id}/unblock` | | | | |
+| `reset_password_token` | `POST /token/reset_password` | | yes | C | K |
+| `revoke_sessions` | `DELETE /users/{user_id}/sessions` | | | C | |
+| `delete` | `DELETE /users/{user_id}` | | | C | |
+
+### invites_write (users:write)
+
+| Action | Route | Query | Body | C | K |
+|---|---|---|---|---|---|
+| `create` | `POST /invites` | | yes | | K |
+EOF
+cat >"$MARKS/right.md" <<'EOF'
+- Read with: `users_read get`.
+- Call: `users_write block` or `unblock`, `user_id`.
+- Call: `users_write reset_password_token` (C, K).
+- Call: `users_write update` (C*), `user_id`.
+- With a reason: `users_write update`, `user_id`.
+- Call: `users_write revoke_sessions` or `delete` (C), `user_id`.
+- Call: `users_write delete` (C) or `users_write block`, `user_id`.
+- Call: `invites_write create` (K) or `users_write delete` (C), `user_id`.
+  - Call: `users_write delete` (C), `user_id`.
+- Read with: `users_read get` (Cloud too).
+EOF
+cat >"$MARKS/wrong.md" <<'EOF'
+- Call: `users_write block` or `unblock`, `user_id`.
+- Call: `users_write reset_password_token` (C, K).
+- Call: `users_write update` (C*), `user_id`.
+- With a reason: `users_write update`, `user_id`.
+- Call: `users_write block` (C), `user_id`.
+- Call: `users_write delete`, `user_id`.
+- Call: `users_write delete` (C*), `user_id`.
+EOF
+cat >"$MARKS/alternate.md" <<'EOF'
+- Call: `users_write block` or `users_write delete`, `user_id`.
+- Call: `users_write delete` (C) or `users_write block` (C), `user_id`.
+EOF
+cat >"$MARKS/away.md" <<'EOF'
+- Call: `users_write update`, `user_id` (C*).
+- Call (C): `users_write update`, `user_id`.
+- Call: `users_write delete`, `user_id` (C).
+EOF
+cat >"$MARKS/indented.md" <<'EOF'
+- Call: `users_write delete` (C), `user_id`.
+  - Call: `users_write delete`, `user_id`.
+EOF
+cat >"$MARKS/key.md" <<'EOF'
+- Call: `users_write reset_password_token` (C).
+- Call: `users_write delete` (C, K), `user_id`.
+- Call: `invites_write create`, `tenant` (K).
+EOF
+cat >"$MARKS/after-key.md" <<'EOF'
+- Call: `invites_write create` (K) or `users_write delete`, `user_id`.
+EOF
+
+# expect_marks NAME RECIPES CODE [LINE_REGEX...]: recipe-marks.sh exits with CODE and prints one line per regex, no more.
+expect_marks() {
+  name=$1
+  recipes="$MARKS/$2"
+  want=$3
+  shift 3
+  OUT=$("$BASH" "$HERE/recipe-marks.sh" "$MARKS/tools.md" "$recipes" 2>&1 </dev/null)
+  CODE=$?
+  count=$(printf '%s\n' "$OUT" | grep -c .)
+  if [ "$CODE" -ne "$want" ]; then
+    fail "$name" "expected exit $want, got $CODE; output: $(printf '%s' "$OUT" | tr '\n' '|')"
+    return
+  elif [ "$count" -ne "$#" ]; then
+    fail "$name" "expected $# lines, got $count: $(printf '%s' "$OUT" | tr '\n' '|')"
+    return
+  fi
+  for regex in "$@"; do
+    if ! printf '%s\n' "$OUT" | grep -Eq -- "$regex"; then
+      fail "$name" "no line matches /$regex/: $(printf '%s' "$OUT" | tr '\n' '|')"
+      return
+    fi
+  done
+  pass "$name"
+}
+expect_marks "REQ-28 right marks, and any mark on a C* action, pass" right.md 0
+expect_marks "REQ-28 a (C) too many, a missing (C), and (C*) on an action that always asks" wrong.md 1 \
+  '/wrong\.md:5: users_write block is marked \(C\)' \
+  '/wrong\.md:6: users_write delete has no \(C\)' \
+  '/wrong\.md:7: users_write delete is marked \(C\*\)'
+expect_marks "REQ-28 a wrong mark of an alternate that names its tool" alternate.md 1 \
+  '/alternate\.md:1: users_write delete has no \(C\)' \
+  '/alternate\.md:2: users_write block is marked \(C\)'
+expect_marks "REQ-28 a mark away from its action" away.md 1 \
+  '/away\.md:1: users_write update has a mark that does not follow its action$' \
+  '/away\.md:2: users_write update has a mark that does not follow its action$' \
+  '/away\.md:3: users_write delete has no \(C\)' \
+  '/away\.md:3: users_write delete has a mark that does not follow its action$'
+expect_marks "REQ-28 a missing (C) in an indented call" indented.md 1 \
+  '/indented\.md:2: users_write delete has no \(C\)'
+expect_marks "REQ-28 a missing (K), a (K) too many, and a (K) away from its action" key.md 1 \
+  '/key\.md:1: users_write reset_password_token has no \(K\)' \
+  '/key\.md:2: users_write delete is marked \(K\)' \
+  '/key\.md:3: invites_write create has no \(K\)' \
+  '/key\.md:3: invites_write create has a mark that does not follow its action$'
+expect_marks "REQ-28 a missing (C) of an alternate after a lone (K)" after-key.md 1 \
+  '/after-key\.md:1: users_write delete has no \(C\)'
+expect_marks "REQ-28 a missing file is refused" missing.md 2 '/missing\.md is missing$'
 
 echo "# Repo structure"
 # REQ-13: every skill named in skills/index.json has a scripts/index.json byte-identical to skills/index.json.

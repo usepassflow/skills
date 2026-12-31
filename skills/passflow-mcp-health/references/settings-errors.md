@@ -33,7 +33,7 @@ The server keeps running on settings that loaded but broke a rule, so an adminis
 
 - These still answer: `projects_list`, `project_status`, `settings_read` `get`, `schema` and `oidc`, and, on a server that has it, `apps_read token_claim_catalogue`.
 - Every other read is closed, `settings_read email_templates` included. It answers `error.native.login.config.errors` (HTTP 500). Do not retry it.
-- Every write is refused, after its confirmation.
+- Every write is refused. An action marked C or C\* in `tools.md` can ask the person first and is refused then.
 - The admin panel stays open, and so does saving the settings from it. The fix is made there.
 
 ## Where to fix a field
