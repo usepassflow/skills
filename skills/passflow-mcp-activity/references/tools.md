@@ -254,7 +254,7 @@ The OAuth clients that no administrator set up. `type` is `dcr` for a client tha
 | `delete` | `DELETE /apps/{app_id}` | | | C | |
 | `m2m_delete` | `DELETE /m2m-apps/{app_id}` | | | C | |
 
-An app's claim lists are the member `token_claims` of `update`, with the lists `id_token` and `access_token` and the switch `access_token_claims_parameter`. `set_token_function` takes `{"source", "enabled"}`, both required; `update` never changes the function. `supports_sso` (server v0.206.0 or newer) says whether the app takes logins through the SSO connections, and `initiate_login_uri` is the app's page that starts a login.
+`screens` (server v0.212.0 or newer) says which sign-in, sign-up, reset and invite screens the app shows itself; the hosted login shows the others. `login_app_settings` holds the app's page for magic links, and on an older server those for reset and invite too. Leave both out unless the person wants to change them. `null` takes all of a block's pages away, so say that first. An app's claim lists are the member `token_claims` of `update`, with the lists `id_token` and `access_token` and the switch `access_token_claims_parameter`. `set_token_function` takes `{"source", "enabled"}`, both required; `update` never changes the function. `supports_sso` (server v0.206.0 or newer) says whether the app takes logins through the SSO connections, and `initiate_login_uri` is the app's page that starts a login.
 
 ### settings_read (settings:read)
 

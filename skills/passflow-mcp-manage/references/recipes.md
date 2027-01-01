@@ -227,7 +227,9 @@ Layers: View settings and Change settings.
 - Read with: `apps_read get`.
 - Call: `apps_write update` (C), `app_id`.
 - Body: `name` (always; the current one when it does not change) and each top-level member to change, such as `{"name": "Web shop", "redirect_urls": ["https://shop.example.com/callback", "https://shop.example.com/cb2"]}`. A member you send replaces the stored one whole: for a list or a block, send the whole new value. Members you leave out stay. `secret` is ignored.
-- `oidc_settings`: send it with every field read from `apps_read get`, and keep `first_party: true` on the person's own app. An app with `oidc_settings` and no `first_party: true` is another company's app, which gets tokens through OpenID Connect only.
+- `oidc_settings`: send it with every field read from `apps_read get`, and keep `first_party: true` on the person's own app. `first_party: false` makes the entry an OAuth client of another company, which gets tokens through OpenID Connect only. A `create` that leaves `first_party` out of the block makes one too, and so does an `update` on a server older than v0.212.0. A newer server keeps what the entry is, and refuses `false` on its default login app with 400 `error.api.app.default_login_app.third_party`.
+- `screens` (server v0.212.0 or newer): the screens the app shows itself. `base_url` is a full `https` address (`http` only on localhost) whose origin is in the app's `origins`, on another host name than Passflow's. Each flow is a path under it: `sign_in`, `sign_up`, `forgot_password`, `reset_password`, `invitation`, `push_approval`. It replaces the stored block whole, so send every path as read, with your change. The hosted login shows each flow you leave out, and `null` gives them all back to it, so say that first. Push approval has no hosted screen. Only the person's own app can have `screens`.
+- `login_app_settings`: `otp_confirmation_url`, the app's page that a magic link opens. It replaces the stored block whole, and `null` takes the page away, so say that first. Otherwise leave it out. On a server older than v0.212.0 it also holds `reset_password_url` and `invitation_url`: send every address as read. A newer server refuses a body with those two, or with `login_url` or `register_url`, and a saved `screens` block takes their place.
 - `supports_sso`: whether the app takes logins through the SSO connections. See "Turn on SSO in an app". Turning it off ends the app's SSO sessions at their next refresh.
 - `default_scopes`: the scopes a sign-in gets when it names none. Start from the stored list. A list that names `id`, `2fa_setup`, or a scope starting with `access:` or `claim:` answers 400 `error.api.scope.removed`.
 - `token_claims`: the app's claim lists, `id_token` and `access_token`, and the switch `access_token_claims_parameter`. The member replaces the stored one whole, so send all three as read, with your change. The app's own access token carries the user's tenants and roles when its list names `tenants`. Read the claims a list may name with `apps_read token_claim_catalogue`.
@@ -259,6 +261,7 @@ Layers: View settings and Change settings.
 - `anti_bot_secret` answers 409 `error.api.app.anti_bot.secret_in_use` while the app is human-only and uses that provider.
 - Clearing `webpush_vapid_private_key` on an app with push on makes a new key pair, which voids existing push subscriptions. Say so.
 - Clearing an `attack_protection_*` value also turns that provider off for the app. Say so.
+- Clearing `sign_in_hook_secret` turns every hook event of the app off. Say so.
 
 ### Delete an app
 
@@ -402,6 +405,7 @@ Each connection has its own `callback_url`. `/callback/federated/<provider>` is 
 ### Turn on SSO in an app
 
 - Read with: `apps_read get`.
+- Only for the person's own app, where people log in. An OAuth client never has `supports_sso`: its users log in with the login app, so turn SSO on there. Server v0.212.0 or newer refuses it on a client with 400 `error.api.app.client.login_setting`.
 - Call: `apps_write update` (C), `app_id`. Body: `{"name": "<current name>", "supports_sso": true}`.
 - Say first: every connection that is on then works in this app, not only the new one. An app with `supports_sso` and an empty `auth_strategies` takes only SSO.
 - Optional `initiate_login_uri`: the app's page that starts a login. The login page of a connection sends people there after the login. Its origin must be the one of an `origins` or `redirect_urls` entry.
