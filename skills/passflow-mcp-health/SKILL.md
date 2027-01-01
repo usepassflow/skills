@@ -31,7 +31,7 @@ Tool names are written bare here (`project_status`). A client shows them with a 
    A part that failed holds the admin API's error, or `{status: <code>}`, in its own field. The call fails only when all three parts fail.
 
 2. **Settings errors.** If `settings_errors.errors` is not empty, explain each line with `references/settings-errors.md`. Tell the person plainly:
-   - Every write through the MCP is refused while they are there, after its confirmation.
+   - Every write through the MCP is refused while they are there.
    - Most reads are closed too. Only `projects_list`, `project_status`, `settings_read` `get`, `schema` and `oidc`, and, on a server that has it, `apps_read token_claim_catalogue` still answer.
    - The fix is made in the admin panel: the page the field belongs to (`references/settings-errors.md` maps each one), or Server settings.
 
@@ -49,9 +49,9 @@ Tool names are written bare here (`project_status`). A client shows them with a 
 
 ## Guardrails
 
-- Read-only. Call no `*_write` tool, `user_2fa_recovery` or `services_test`. If the person asks for a fix, say what the fix is and hand over to `passflow-mcp-manage`.
-- Never pass `confirm`. No action this skill calls takes it.
-- Never call `apps_read secret`. It is a credential read and needs a confirmation. No health check needs the secret's value.
+- Read-only. Call no `*_write` tool, `plan_run`, `user_2fa_recovery` or `services_test`. If the person asks for a fix, say what the fix is and hand over to `passflow-mcp-manage`.
+- Never pass `confirm`. No action this skill calls needs it.
+- Never call `apps_read secret`. It answers a credential, and no health check needs the value.
 - Never print a secret, a masked value, an encryption key, or an SMTP or provider password, masked or not. Name the field instead (`external_services.email_service.mailgun`).
 - Do not retry `settings_read email_templates` or any other read that answers `error.native.login.config.errors`. It is closed while the settings have errors.
 - Report what the tools answered. Do not guess at a cause the answer does not show; say the server log has it.

@@ -90,7 +90,7 @@ The server adds these to every entry: `app_id` (the app of the request), `remote
 
 - `login_failure`, `login_or_registration_failure`: read `data.reason` and `data.error`.
 - `passkey_authentication_start_failed`, `passkey_authentication_complete_failed`: a passkey sign-in failed.
-- `federated_login_start_failure`, `federated_callback_failure`: a federated (social) login failed.
+- `federated_login_start_failure`, `federated_callback_failure`: a federated login failed.
 - `sso_login_start_failure`, `sso_login_failure` (v0.206.0): a login through an SSO connection failed before the identity provider, or after it.
 - `token_refresh_failure`: a session could not renew its tokens.
 - `rate_limited`: a limiter refused the request.

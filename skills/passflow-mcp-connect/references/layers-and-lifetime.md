@@ -9,7 +9,8 @@ Each layer is one OAuth scope. Every layer but `mcp`, which is always granted, i
 - The read switches start on and the write switches start off, whatever the client asked for.
 - **A write layer does not include its read layer.** Change users without View users cannot find a user first. Keep the read layer on with its write layer.
 - With every switch off, the agent still has the `mcp` layer: the projects, the server's status, statistics and users' activity logs (`projects_list`, `project_status`, `stats_read`, `user_activity_read`).
-- Change settings shows a red line: "This allows everything the settings page allows." That covers apps and their secrets, webhooks, SSO connections, email templates and every server setting.
+- Change settings shows a red line: "This allows everything the settings page allows." That covers apps, webhooks, SSO connections, email templates and every server setting.
+- View settings lets the agent read the secrets of apps. Passflow asks before each one.
 
 ## Which layers a task needs
 
@@ -51,7 +52,7 @@ For a write layer, pick the shortest lifetime that covers the task: 1 hour or 1 
 
 ## Reconnect
 
-A reconnect approves a new connection. It does not change the old one, which stays until it ends or is disconnected. So after a reconnect there are two rows in Connected agents: disconnect the older one.
+Here a reconnect means a new approval, which makes a new connection. The entry Reconnect in Claude Code's `/mcp` is something else: it keeps the connection and its approval. A new approval does not change the old connection, which stays until it ends or is disconnected. So after a reconnect there are two rows in Connected agents: disconnect the older one.
 
 Reconnect when:
 
@@ -59,9 +60,11 @@ Reconnect when:
 - the connection ended (its lifetime, or 30 days without use);
 - the client must register again (after a signing-key change on the server, or 90 days after it registered).
 
-## Confirmation by question
+## What Passflow asks
 
-How confirmed actions are confirmed, and why a connection used once by a client that can ask questions then confirms only by question, is in `tools.md` (Confirmation). To use a client that cannot ask, the person can connect again from that client: a new connection starts unmarked.
+With a Change switch on, the agent makes the changes of that switch without asking. Passflow asks the person only before the actions marked C or C\* in `tools.md`, and once before a plan, for its whole list. If the agent's program cannot show Passflow's questions, Passflow does not ask the person. The agent must then show the exact call in the chat and wait for a yes in the person's next message: the original request does not count. Only its instructions say so.
+
+A connection used once by a client that can ask questions confirms only by question from then on: `tools.md` (Confirmation) says why. To use a client that cannot ask, the person can connect again from that client: a new connection starts unmarked.
 
 ## Disconnect
 

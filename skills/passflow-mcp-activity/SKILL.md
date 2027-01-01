@@ -49,7 +49,7 @@ Tool names are written bare here (`user_activity_read`). A client shows them wit
 
 ## Guardrails
 
-- Read-only. Call no `*_write` tool, `user_2fa_recovery` or `services_test`, and never pass `confirm`. If the person wants something changed, say what and hand over to `passflow-mcp-manage`.
+- Read-only. Call no `*_write` tool, `plan_run`, `user_2fa_recovery` or `services_test`, and never pass `confirm`. If the person wants something changed, say what and hand over to `passflow-mcp-manage`.
 - Quote what the person needs: event, time, source, reason. Never paste whole `data` objects into the chat. Never repeat IP addresses (`data.remote_addr`), user agents, device ids, or any email or phone number other than the user asked about, unless the person asks for that one value.
 - Do not infer intent from a `source` of `mcp` or `admin`. Name the actor id and let the person decide who that is.
 - An event name you do not find in `references/events.md`: report it as it is. Do not guess what it means.

@@ -12,6 +12,8 @@
 # 3. Every skill in skills/index.json exists. A skill folder not in skills/index.json must be named
 #    passflow-mcp-*, have a SKILL.md and no scripts/, and skills/index.json names no passflow-mcp-* skill.
 # 3b. references/tools.md exists and is byte-identical in every passflow-mcp-* skill.
+# 3c. In passflow-mcp-manage, references/recipes.md and references/tools.md exist, and the (C) and (K) marks of the first
+#    agree with the C and K columns of the second (tools/recipe-marks.sh). Neither file is compared with a server.
 # 4. shellcheck passes on every *.sh.
 # 5. scripts/lib.sh is byte-identical in every skill. It has no here-documents or here-strings, and verify.sh
 #    has only its usage text: bash may need a temp file for one, and where it cannot create it there is no input.
@@ -382,6 +384,19 @@ for d in skills/passflow-mcp-*/; do
   fi
 done
 [ "$mcp_ok" -eq 1 ] && pass mcp
+
+# ---------------------------------------------------------------- 3c. (C) and (K) marks of the recipes
+
+marks_refs=skills/passflow-mcp-manage/references
+if wrong="$(bash tools/recipe-marks.sh "$marks_refs/tools.md" "$marks_refs/recipes.md" 2>&1)"; then
+  pass marks
+else
+  while IFS= read -r line; do
+    fail marks "$line"
+  done <<EOF
+${wrong:-tools/recipe-marks.sh failed}
+EOF
+fi
 
 # ---------------------------------------------------------------- 4. shellcheck
 
