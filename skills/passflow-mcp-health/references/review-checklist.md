@@ -6,7 +6,7 @@ Every read here needs View settings (`settings:read`) and settings with no error
 
 ## Apps
 
-Read with `apps_read list` (the apps, M2M apps left out), then `apps_read get` with `app_id` for detail. Never `apps_read secret`.
+Read with `apps_read list` (M2M apps left out), then `apps_read get` with `app_id` for detail. Never `apps_read secret`. An entry with `oidc_settings.first_party` `false` is an OAuth client, another company's service that an administrator registered, and not an app of the project.
 
 | Field | Look for | Why |
 |---|---|---|

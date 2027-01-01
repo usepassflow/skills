@@ -52,7 +52,7 @@ For a write layer, pick the shortest lifetime that covers the task: 1 hour or 1 
 
 ## Reconnect
 
-A reconnect approves a new connection. It does not change the old one, which stays until it ends or is disconnected. So after a reconnect there are two rows in Connected agents: disconnect the older one.
+Here a reconnect means a new approval, which makes a new connection. The entry Reconnect in Claude Code's `/mcp` is something else: it keeps the connection and its approval. A new approval does not change the old connection, which stays until it ends or is disconnected. So after a reconnect there are two rows in Connected agents: disconnect the older one.
 
 Reconnect when:
 
@@ -62,7 +62,7 @@ Reconnect when:
 
 ## What Passflow asks
 
-With a Change switch on, the agent makes the changes of that switch without asking. Passflow asks the person only before the actions marked C or C\* in `tools.md`. If the agent's program cannot show Passflow's questions, Passflow does not ask the person. The agent must then get a yes in the chat first, but only its instructions say so.
+With a Change switch on, the agent makes the changes of that switch without asking. Passflow asks the person only before the actions marked C or C\* in `tools.md`, and once before a plan, for its whole list. If the agent's program cannot show Passflow's questions, Passflow does not ask the person. The agent must then show the exact call in the chat and wait for a yes in the person's next message: the original request does not count. Only its instructions say so.
 
 A connection used once by a client that can ask questions confirms only by question from then on: `tools.md` (Confirmation) says why. To use a client that cannot ask, the person can connect again from that client: a new connection starts unmarked.
 

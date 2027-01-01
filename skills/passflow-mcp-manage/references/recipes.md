@@ -1,8 +1,8 @@
-# Recipes: one call per task
+# Recipes: one block per task
 
-Each block names the read before the write, the call, the body, the answer and the read after. Check the request and make the call as steps 3 and 4 of `SKILL.md` say. (C) marks an action before which Passflow asks the person: call it without `confirm` and without a question of your own. (C*) asks or not, depending on the body. (K) marks a credential answer: follow `secrets.md`. "Say first" means in the message that makes the call; it is not a question.
+Each block names the read before the write, the call, the body, the answer and the read after. Check the request and make the call as steps 2 to 4 of `SKILL.md` say: several changes can go in one plan when at least one of them asks. (C) marks an action before which Passflow asks the person: make the first call without `confirm` and without a question of your own. If it answers `error.mcp.confirmation.required`, follow step 4 of `SKILL.md`: the person's original request is not the yes. (C*) asks or not, depending on the call. (K) marks a credential answer: follow `secrets.md`. "Say first" means in the message that makes the call; it is not a question.
 
-Every call also takes `project` when the connection holds several projects. Id arguments (`user_id`, `tenant_id`, `app_id`, ...) are letters, digits, `_` and `-`, at most 128, and always come from an answer. `query` takes only the keys listed for the action in `tools.md`. An action that takes a body and gets none sends `{}`.
+Every call also takes `project` when the connection holds several projects. Id arguments (`user_id`, `tenant_id`, `app_id`, ...) are letters, digits, `_` and `-`, at most 128, and come from an answer, or in a plan from an earlier step. `query` takes only the keys listed for the action in `tools.md`. An action that takes a body and gets none sends `{}` as a single call, and is refused in a plan.
 
 Bodies below are the smallest that work. A field you leave out keeps its default on a create and its stored value where an update says so. An app create and an SSO connection create or update refuse an unknown field; when you are unsure of a field, read the object or `settings_read schema` first.
 
@@ -30,7 +30,7 @@ Layers: View users and Change users.
 
 - Read with: `users_read get`.
 - Say first: `blocked` `true`, a new `password`, and a replaced or removed `email` or `phone_number` end the user's sessions. The new password and the changed address also make Passflow forget the user's trusted devices. `password_reset_required` or `password_change_forced` `true` refuses the password login until the password is reset or changed.
-- Say first, for a new `password`: whose password changes, by email, and that Passflow's question shows the whole body, the new password too. Name the field and leave the value out. If nobody should see it, the person sets it in the admin panel.
+- Say first, for a new `password`: whose password changes, by email, and that Passflow's question shows the new password in full. Name the field and leave the value out. If nobody should see it, the person sets it in the admin panel.
 - It runs without a question when the body holds only plain fields (`users_write` in `tools.md`) and the connection also has View users. A new `username`, `preferred_username`, `email`, `phone_number`, `password`, `connection_id`, `password_reset_required` or `password_change_forced` asks: say first whose it is, by email, and the old and the new value (never a password).
 - Call, after that text: `users_write update` (C*), `user_id`.
 - Body: only the fields to change, such as `{"given_name": "Ann"}`. Fields: `username`, `email`, `given_name`, `family_name`, `middle_name`, `nickname`, `preferred_username`, `phone_number`, `password`, `picture`, `website`, `gender`, `birthday` (a full timestamp, `1990-03-04T00:00:00Z`; it can be changed but not cleared), `timezone`, `locale` (a language tag, such as `en` or `en-US`), `password_reset_required`, `password_change_forced`, `connection_id`, `blocked`, `blocked_details` (only together with `blocked`).
@@ -118,7 +118,7 @@ Layers: View users and Change users.
 - Read with: `users_read list`, query `{"email": "<email>"}`. An unknown email answers ok with no token, so check the user exists first.
 - Place: if the person named none, ask before the call where the `token` goes (`secrets.md`).
 - Call: `users_write reset_password_token` (C, K).
-- Body: `{"email": "<email>", "app_id": "<app id>"}`. `app_id` is the app the reset is finished on; without it the token names no app.
+- Body: `{"email": "<email>", "app_id": "<app id>"}`. `app_id` is the app the reset is finished on, never an OAuth client; without it the token names no app.
 - Answer: `{"status": "ok", "token": "..."}`. No email is sent.
 - Check after: nothing to read; `user_activity_read list` shows the reset once it is used.
 
@@ -174,15 +174,17 @@ Layers: View users and Change users. There is no tenant list action: find a tena
 ### Roles
 
 - Read with: `tenants_read roles`.
-- Create: `tenants_write create_role`, `tenant_id`, body `{"name": "editor"}`.
-- Rename: `tenants_write update_role`, `tenant_id`, `role_id`, body `{"name": "author"}`. Say first: it ends the sessions of all who hold the role.
+- Create: `tenants_write create_role` (C*), `tenant_id`, body `{"name": "editor"}`.
+- Rename: `tenants_write update_role` (C*), `tenant_id`, `role_id`, body `{"name": "author"}`. Say first: it ends the sessions of all who hold the role.
+- Passflow asks before both when the new name is `owner` or `admin`. Then say first that everybody who holds a role with this name can by default manage the tenant.
+- A new name for the role `owner` or `admin` takes that role from everybody who holds it. With this body Passflow asks only when the new name is itself `owner` or `admin`. Do it only when the person asked for exactly this, and say first who holds the role.
 - Delete: `tenants_write delete_role` (C), `tenant_id`, `role_id`. Say first: it ends the sessions of all who hold the role.
 - Check after: `tenants_read roles`.
 
 ### Groups
 
 - Read with: `tenants_read get` (it lists the groups), then `tenants_read group`.
-- Create: `tenants_write create_group`, `tenant_id`, body `{"name": "Support"}`; `"no_owner": true` does not add the caller as the group's owner. Through the MCP the caller is the admin identity, not the person.
+- Create: `tenants_write create_group`, `tenant_id`, body `{"name": "Support", "no_owner": true}`. Passflow does not ask. Always send `no_owner`. On servers before v0.214.0 the call without it can answer 500 and still make the group. After such an answer read `tenants_read get` and do not repeat the call: that makes a second group. To give the group an owner, add that person afterwards with the role `owner` ("Members" below): Passflow asks before that.
 - Rename: `tenants_write update_group`, `tenant_id`, `group_id`, body `{"name": "Help desk"}`.
 - Delete: `tenants_write delete_group` (C), `tenant_id`, `group_id`. Say first: it ends the sessions of all its members.
 - Check after: `tenants_read group` or `tenants_read get`.
@@ -190,8 +192,10 @@ Layers: View users and Change users. There is no tenant list action: find a tena
 ### Members
 
 - Read with: `tenants_read group`, and `users_read tenants` for the user.
-- Add to a group: `tenants_write add_user`, `tenant_id`, `group_id`, body `{"user_id": "<id>", "role": "<role name>"}`.
-- Set a member's roles: `tenants_write change_role`, `tenant_id`, `group_id`, body `{"user_id": "<id>", "roles": ["<role>", ...]}`. The list replaces the member's roles in that group, and an empty list takes the user out of it. Say first: it ends the sessions of a user already in the tenant. To take a user out, use `remove_roles` or `remove_user`, not an empty list.
+- Add to a group: `tenants_write add_user` (C*), `tenant_id`, `group_id`, body `{"user_id": "<id>", "role": "<role name>"}`.
+- Set a member's roles: `tenants_write change_role` (C*), `tenant_id`, `group_id`, body `{"user_id": "<id>", "roles": ["<role>", ...]}`. The list replaces the member's roles in that group, and an empty list, or a body without `roles`, takes the user out of it, so Passflow asks first. Say first: it ends the sessions of a user already in the tenant. To take a user out, use `remove_roles` or `remove_user`, not an empty list.
+- Passflow asks before both when the call names the role `owner` or `admin`. Then say first who gets it, by email, and in which tenant.
+- When `change_role` takes `owner` or `admin` away, also from the last owner of the tenant, with this body Passflow asks only if the new list still names one of the two, or is empty. Say first who loses the role and who still holds `owner`. An empty list can leave the tenant with no member.
 - Remove some roles: `tenants_write remove_roles` (C), `tenant_id`, `group_id`, body `{"user_id": "<id>", "roles": ["<role>"]}`. Say first: it ends the user's sessions.
 - Remove from the tenant: `tenants_write remove_user` (C), `tenant_id`, `user_id`. Say first: it ends the user's sessions.
 - Check after: `users_read tenants` for the user.
@@ -211,14 +215,14 @@ Layers: View users and Change users.
 First the product's own way, then the administrator's:
 
 - **The product invites people** (a member adds a colleague or a customer's user): its server or its web app calls `POST /user/invite` with the token of the logged-in member. The member holds a Passflow token, from any login through Passflow, SSO and federated logins included, and has a role that may invite in that tenant (`security.management_roles`, by default owner and admin); only an owner can invite an owner. No management key is needed, so none has to be protected. No tool of this MCP makes this call: say how the product must make it.
-- **The administrator invites someone now**: `invites_write create` (K), as below. `tenant` is required.
+- **The administrator invites someone now**: `invites_write create` (C*, K), as below. `tenant` is required.
 
 The administrator's call:
 
 - Read with: `apps_read get` for the app that accepts the invite (needs View settings; or ask the person for the app id), and `invites_read list` to see whether the person was invited already. Take the tenant id from an answer, as under "Tenants, roles and groups".
-- Call: `invites_write create` (K).
-- Body: `{"app_id": "<app id>", "tenant": "<tenant id>", "email": "ann@example.com", "send_to_email": true}`. Optional: `group` (a group id; left out, the tenant's root group), `role` (a role name; left out, the tenant's default role), `callback` (must be a redirect URL of the app), `external_id`, `data`.
-- `send_to_email: true` emails the link to the invitee. Prefer it: then the link need not go anywhere else. Without it, ask before the call where the link goes, if the person named no place (`secrets.md`). If the email fails, the invite still exists: read `invites_read list` before you try again.
+- Call: `invites_write create` (C*, K). Passflow asks when `role` is `owner` or `admin`. Then say first that the invited person can then by default manage the tenant.
+- Body: `{"app_id": "<app id>", "tenant": "<tenant id>", "email": "ann@example.com", "send_to_email": true}`. Optional: `group` (a group id; left out, the tenant's root group), `role` (a role name; left out, `user`, else `guest`, else another role of the tenant, never `owner` or `admin`; that other role can have power in the product, so name the role when the tenant has neither `user` nor `guest`), `callback` (must be a redirect URL of the app), `external_id`, `data`.
+- `send_to_email: true` emails the link to the invitee. Prefer it: then the link need not go anywhere else. The answer holds the link all the same. An account that signs up with that link holds the invited address as verified, although nobody opened the email, unless another account has already verified that address. So do not sign up with it, and send it nowhere else, unless the person named a place for it. Without `send_to_email`, ask before the call where the link goes, if the person named no place (`secrets.md`). If the email fails, the invite still exists: read `invites_read list` before you try again.
 - A new invite to the same email, tenant and group normally ends the earlier one. Where bank lock protects the tenant's invites, the earlier one stays valid: read `invites_read list` afterwards.
 - Answer: `{"invitation", "link"}`. The `link` and `invitation.token` are the credential (`secrets.md`). With `bank_lock_request` instead, there is no invite and no email went out: see "Answers" in `tools.md`.
 - Check after: `invites_read get` with the invitation's id. `invites_read` never shows the token.
@@ -231,7 +235,7 @@ The administrator's call:
 
 ## Apps
 
-An app is one front end of the product where people log in, such as web or mobile. An OAuth client, the service of another company, is not an app.
+An app is one front end of the product where people log in, such as web or mobile. An M2M app is an app too, and nobody logs in to it. An OAuth client (a third-party app) is not an app: it is another company's service. `apps_read list` also shows the clients that an administrator registered, with `oidc_settings.first_party` `false`.
 
 Layers: View settings and Change settings.
 
@@ -252,9 +256,10 @@ Layers: View settings and Change settings.
 - Say first, for a `redirect_urls` or `origins` list that leaves out a stored address: logins that use that address stop working. For an `auth_strategies` list that leaves out a login method: that method is taken away. Passflow asks about neither when each list still holds an entry, the two address lists hold only local ones, and the rest of the body is plain.
 - Call: `apps_write update` (C*), `app_id`.
 - Body: `name` (always; the current one when it does not change) and each top-level member to change, such as `{"name": "Web shop", "redirect_urls": ["https://shop.example.com/callback", "https://shop.example.com/cb2"]}`. A member you send replaces the stored one whole, so send a list or a block complete: to add an address, send the stored ones with it. Members you leave out stay. `secret` is ignored.
-- It runs without a question when the body holds only plain fields (`apps_write` in `tools.md`). `active`, `type` and the members below are not plain, so Passflow asks, before `null` too. Send only the members that change: a stored public address asks again when you send it back.
-- `oidc_settings`: send it with every field read from `apps_read get`, and keep `first_party: true` on the person's own app. Without `first_party: true` Passflow treats the entry as an OAuth client of another company, not as the person's own app, and it gets tokens through OpenID Connect only.
-- `login_app_settings`: the app's own pages that the links in Passflow's messages open: `reset_password_url`, `invitation_url` and `otp_confirmation_url` (the magic link). It replaces the stored block whole, so send every address as read, with your change. `null` takes all of them away, so say that first. Otherwise leave it out: the stored pages stay. `login_url` and `register_url` in it change nothing: the project's own login page is the settings section `login_page`, and it holds for every app.
+- It runs without a question when the body holds only plain fields (`apps_write` in `tools.md`). `active`, `type` and the members below are not plain, so Passflow asks, before `null` too. An OAuth client that an administrator registered is changed with the same call, by the same rule. So are the settings profiles `passflow_profile_dcr` and `passflow_profile_cimd`: say first that the change reaches every client of that type. A client and a profile keep no login methods, `bot_mode` or other login settings (server v0.212.0 or newer): every save drops them. When you send login methods or `bot_mode`, the call still answers success. So never report such a change as done for a client. A save that turns on a required second factor, `supports_sso` or a sign-in hook event other than `token_claims`, or that sends new `screens`, answers 400. Make it on the project's own app where people log in, and say first that it then holds for everybody who logs in with that app. A save that makes an app a client drops the app's login settings too. Send only the members that change: a stored public address asks again when you send it back.
+- `oidc_settings`: send it with every field read from `apps_read get`, and keep `first_party: true` on the person's own app. `first_party: false` makes the entry an OAuth client of another company, which gets tokens through OpenID Connect only. A `create` that leaves `first_party` out of the block makes one too, and so does an `update` on a server older than v0.212.0. A block that holds only `resources` does not. A newer server keeps what the entry is, and refuses `false` on its default login app with 400 `error.api.app.default_login_app.third_party`.
+- `screens` (server v0.212.0 or newer): the screens the app shows itself. `base_url` is a full `https` address (`http` only on localhost) whose origin is in the app's `origins`, on another host name than Passflow's. Each flow is a path under it: `sign_in`, `sign_up`, `forgot_password`, `reset_password`, `invitation`, `push_approval`. It replaces the stored block whole, so send every path as read, with your change. The hosted login shows each flow you leave out, and `null` gives them all back to it, so say that first. Push approval has no hosted screen. A server without the hosted login needs every path except `push_approval`. Only the person's own app can have `screens`.
+- `login_app_settings`: `otp_confirmation_url`, the app's page that a magic link opens. It replaces the stored block whole, and `null` takes the page away, so say that first. Otherwise leave it out. On a server older than v0.212.0 it also holds `reset_password_url` and `invitation_url`: send every address as read. A newer server refuses a body with those two, or with `login_url` or `register_url`, and a saved `screens` block takes their place.
 - `supports_sso`: whether the app takes logins through the SSO connections. See "Turn on SSO in an app". Turning it off ends the app's SSO sessions at their next refresh.
 - `default_scopes`: the scopes a sign-in gets when it names none. Start from the stored list. A list that names `id`, `2fa_setup`, or a scope starting with `access:` or `claim:` answers 400 `error.api.scope.removed`.
 - `token_claims`: the app's claim lists, `id_token` and `access_token`, and the switch `access_token_claims_parameter`. The member replaces the stored one whole, so send all three as read, with your change. The app's own access token carries the user's tenants and roles when its list names `tenants`. Read the claims a list may name with `apps_read token_claim_catalogue`.
@@ -276,14 +281,14 @@ Layers: View settings and Change settings.
 ### Rotate an app's secret (K)
 
 - Read with: `apps_read get`.
-- Say first: the old secret stops working at once for token requests. As the app's request-signing key it can still be accepted for up to 30 minutes on a server that holds an earlier copy of the app. Every server that uses it fails until it has the new one. Refresh tokens issued before the rotation are refused, so every user of the app signs in again; a server that holds an earlier copy can still accept one at `POST /auth/refresh` for up to 30 minutes.
+- Say first: the old secret stops working at once for token requests. As the app's request-signing key it can still be accepted for up to 3 minutes (30 before server v0.212.0) on a server that holds an earlier copy of the app. Every server that uses it fails until it has the new one. Refresh tokens issued before the rotation are refused, so every user of the app signs in again; a server that holds an earlier copy can still accept one at `POST /auth/refresh` for the same time.
 - Call: `apps_write rotate_secret` (C, K), `app_id`. No body.
 - Answer: `{"id", "secret"}` (`secrets.md`).
 
 ### Clear a stored write-only secret
 
 - Read with: `apps_read get`.
-- Say first: clearing `webpush_vapid_private_key` on an app with push on makes a new key pair, which voids existing push subscriptions. Clearing an `attack_protection_*` value also turns that provider off for the app.
+- Say first: clearing `webpush_vapid_private_key` on an app with push on makes a new key pair, which voids existing push subscriptions. Clearing an `attack_protection_*` value also turns that provider off for the app. Clearing `sign_in_hook_secret` turns every hook event of the app off.
 - Call: `apps_write clear_secret` (C), `app_id`, `secret_name`: one of `debug_otp_code_for_registration`, `webpush_vapid_private_key`, `anti_bot_secret`, `sign_in_hook_secret`, `attack_protection_fingerprint_secret`, `attack_protection_stytch_secret`, `attack_protection_ipinfo_token`, `attack_protection_castle_secret`, `attack_protection_remote_secret`.
 - `anti_bot_secret` answers 409 `error.api.app.anti_bot.secret_in_use` while the app is human-only and uses that provider.
 
@@ -394,7 +399,7 @@ A connection logs people in to an app only when all four are true:
 - `enabled` is `true`, `status` is `verified` and `modes.broker` is `true` on the connection.
 - `supports_sso` is `true` on the app. No field ties a connection to one app: each app with `supports_sso` takes every such connection.
 
-Go through the recipes in this order: create, register at the provider, import the metadata (SAML only), verify, turn on SSO in the app, check.
+Go through the recipes in this order: create, register at the provider, import the metadata (SAML only), verify, turn on SSO in the app, check. Do not put them in one plan: the person works at the provider in between, and you read the answer of `verify` before you turn on SSO.
 
 ### Create
 
@@ -444,6 +449,7 @@ Each connection has its own `callback_url`. `/callback/federated/<provider>` is 
 ### Turn on SSO in an app
 
 - Read with: `apps_read get`.
+- Only for the person's own app, where people log in. An OAuth client never has `supports_sso`: its users log in with the login app, so turn SSO on there. Server v0.212.0 or newer refuses it on a client with 400 `error.api.app.client.login_setting`.
 - Say first: every connection that is on then works in this app, not only the new one. An app with `supports_sso` and an empty `auth_strategies` takes only SSO.
 - Call: `apps_write update` (C*), `app_id`. Body: `{"name": "<current name>", "supports_sso": true}`. Passflow asks.
 - Optional `initiate_login_uri`: the app's page that starts a login. The login page of a connection sends people there after the login. Its origin must be the one of an `origins` or `redirect_urls` entry.

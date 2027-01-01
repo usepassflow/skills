@@ -49,7 +49,7 @@ Tool names are written bare here (`project_status`). A client shows them with a 
 
 ## Guardrails
 
-- Read-only. Call no `*_write` tool, `user_2fa_recovery` or `services_test`. If the person asks for a fix, say what the fix is and hand over to `passflow-mcp-manage`.
+- Read-only. Call no `*_write` tool, `plan_run`, `user_2fa_recovery` or `services_test`. If the person asks for a fix, say what the fix is and hand over to `passflow-mcp-manage`.
 - Never pass `confirm`. No action this skill calls needs it.
 - Never call `apps_read secret`. It answers a credential, and no health check needs the value.
 - Never print a secret, a masked value, an encryption key, or an SMTP or provider password, masked or not. Name the field instead (`external_services.email_service.mailgun`).

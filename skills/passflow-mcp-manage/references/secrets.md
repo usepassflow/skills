@@ -1,6 +1,6 @@
 # Credential answers
 
-Twelve actions answer a credential. The C column of `tools.md` says before which of them Passflow asks the person. Three can run without that question: `invites_write create`, `clients_write create_token`, and `apps_write create` with only plain fields. The server's audit records that the answer held a credential (`credential: true`), never the value. This file says what each value opens, for how long, where it should go, and what you say in the chat instead of the value. The field each one comes in is in the credential table of `tools.md`.
+Twelve actions answer a credential. The C column of `tools.md` says before which of them Passflow asks the person. Three can run without that question: `invites_write create` for any role except `owner` and `admin`, `clients_write create_token`, and `apps_write create` with only plain fields. The server's audit records that the answer held a credential (`credential: true`), never the value. This file says what each value opens, for how long, where it should go, and what you say in the chat instead of the value. The field each one comes in is in the credential table of `tools.md`.
 
 ## The twelve actions
 
@@ -9,7 +9,7 @@ Twelve actions answer a credential. The C column of `tools.md` says before which
 | `users_write reset_password_token` | A password change for that user, on the app named by `app_id` | Until it expires, or the account's address or password changes |
 | `user_2fa_recovery bypass_code` | One sign-in past the user's second factor | Until `expires_at` |
 | `user_2fa_recovery reset_link` | Replacing the user's authenticator app | Until `expires_at` |
-| `invites_write create` | Joining as the invited person (tenant, group, role). `invitation.token` opens the same as `link`: treat both the same | Until used, deleted, or `invitation.expires_at` |
+| `invites_write create` | Joining as the invited person (tenant, group, role). After `send_to_email`, also an account that holds the invited address as verified. `invitation.token` opens the same as `link`: treat both the same | Until used, deleted, or `invitation.expires_at` |
 | `clients_write create_token` | Registering OAuth clients at this server. Shown only here | Until it expires, its `max_uses` are used up, or it is revoked |
 | `apps_read secret` | Token requests as the app; it is also the app's request-signing key | Until rotated |
 | `apps_write create` | Same, for the new app | Until rotated |
@@ -24,12 +24,12 @@ No read shows these values again: `apps_read get`, `webhooks_read`, `invites_rea
 ## Where the value goes
 
 1. **The person named a place:** an env file, another file, a secret manager, the chat. The value goes there. Name the place in the text before the call. Only in this case do you make a file ("Writing it"). The chat needs no file and no file tool: show the value once, in a code block, and say that you will not show it again.
-2. **They named no place, and the only use of the value is to hand it over:** ask where it goes, before the call. That is a question about a missing fact, not a second yes. These are:
+2. **They named no place, and the only use of the value is to hand it over:** ask where it goes, before the call. That is a question about a missing fact, and the answer is not a yes to the call. These are:
    - `users_write reset_password_token` and `user_2fa_recovery bypass_code`.
    - `apps_read secret`. "Show me the secret" names the chat.
    - `invites_write create` without `send_to_email: true`. Offer the email first: then nothing is left to place.
    - `user_2fa_recovery reset_link`, only when Passflow cannot email the user: in `users_read get`, `email_verified` is not `true`, or `email_undeliverable` is `true`. Otherwise Passflow emails the link: call without this question. If the answer says `email_sent: false`, say so, and if the person named no place, ask then where the link goes.
-3. **They named no place, for any other credential:** a new app, M2M app or webhook, a rotate, `clients_write create_token`. Make no file, do not ask, do not stop. After the call say in one or two sentences that the value is not saved anywhere, that it is in this session's transcript, and that the person can name a place now or get it later:
+3. **They named no place, for any other credential:** a new app, M2M app or webhook, a rotate, `clients_write create_token`. Make no file, and do not ask for a place or wait for one. The yes to the call is a separate matter (step 4 of `SKILL.md`). After the call say in one or two sentences that the value is not saved anywhere, that it is in this session's transcript, and that the person can name a place now or get it later:
 
    | Credential | Later |
    |---|---|
@@ -69,7 +69,7 @@ After the call, write the value to `<dir>/value` with a file tool, nowhere else.
   ```
 - **A secret manager:** write only the value, with no line break after it, then run `<command> < '<dir>/value' && rm -r '<dir>'`. Never give the value as an argument: other programs and the shell's history can see it.
 
-If a command fails, the value is still in `<dir>/value`: say where, and do not repeat the Passflow call. When the cause is gone, run the same command again. If the call did not run, delete `<dir>`.
+If a command fails, the value is still in `<dir>/value`: say where, and do not repeat the Passflow call. When the cause is gone, run the same command again. If the call, or its step in a plan, did not run, delete `<dir>`.
 
 Use the variable name the person gave, else the usual one, such as `PASSFLOW_CLIENT_SECRET`, and say which. Never put the value in a commit, a log, a comment, a test, or a file that git tracks. A client may show it on screen: if nobody must see it, say before the call that the admin panel is better.
 
@@ -89,7 +89,7 @@ The recipe of each rotate says what stops and when: say so before the call. Afte
 
 ## Secrets you send
 
-Some bodies carry a secret the person gives you: a user's password in `users_write create` or `update`, an email or SMS provider password or key in `settings_write update`, an upstream OIDC `client_secret` in `connections_write create` or `update`. In the chat, name the field and leave the value out ("`client_secret`: the value you gave, not shown"). The value still travels in the call. A client may show tool calls on screen, and when Passflow asks, its question shows the whole body. Say so before the call. If nobody should see the value, the person makes the change in the admin panel.
+Some bodies carry a secret the person gives you: a user's password in `users_write create` or `update`, an email or SMS provider password or key in `settings_write update`, an upstream OIDC `client_secret` in `connections_write create` or `update`. In the chat, name the field and leave the value out ("`client_secret`: the value you gave, not shown"). The value still travels in the call. A client may show tool calls on screen, and when Passflow asks, its question shows that value in full. Say so before the call. If nobody should see the value, the person makes the change in the admin panel.
 
 ## Lost or leaked
 
