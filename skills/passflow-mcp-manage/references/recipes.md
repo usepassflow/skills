@@ -251,7 +251,7 @@ Layers: View settings and Change settings.
 
 - Read with: `apps_read get`.
 - Call: `apps_write rotate_secret` (C, K), `app_id`. No body.
-- Say first: the old secret stops working at once for token requests. As the app's request-signing key it can still be accepted for up to 30 minutes on a server that holds an earlier copy of the app. Every server that uses it fails until it has the new one. Refresh tokens issued before the rotation are refused, so every user of the app signs in again; a server that holds an earlier copy can still accept one at `POST /auth/refresh` for up to 30 minutes.
+- Say first: the old secret stops working at once for token requests. As the app's request-signing key it can still be accepted for up to 3 minutes (30 before server v0.212.0) on a server that holds an earlier copy of the app. Every server that uses it fails until it has the new one. Refresh tokens issued before the rotation are refused, so every user of the app signs in again; a server that holds an earlier copy can still accept one at `POST /auth/refresh` for the same time.
 - Answer: `{"id", "secret"}` (`secrets.md`).
 
 ### Clear a stored write-only secret
