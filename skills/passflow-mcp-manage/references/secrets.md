@@ -50,7 +50,7 @@ Refer to the value by where it is, never by its characters. Do not show a prefix
 
 ## After a rotate
 
-- **App secret.** The old secret fails at once for token requests, and within 30 minutes on every Passflow server for request signing. Every server that uses it fails until it has the new one. Refresh tokens issued before the rotation are refused, so every user of the app signs in again; a server that holds an earlier copy can still accept one at `POST /auth/refresh` for up to 30 minutes. Say so before the call, and after it name the env variable to update.
+- **App secret.** The old secret fails at once for token requests, and within 3 minutes (30 before server v0.212.0) on every Passflow server for request signing. Every server that uses it fails until it has the new one. Refresh tokens issued before the rotation are refused, so every user of the app signs in again; a server that holds an earlier copy can still accept one at `POST /auth/refresh` for the same time. Say so before the call, and after it name the env variable to update.
 - **M2M secret.** The old secret fails at once. Every client that uses it needs the new one.
 - **Webhook secret.** The old secret also signs for 24 hours (`previous_secret_expires_at`), so the receiver can switch over. A second rotate within those 24 hours is refused with `error.api.webhook.rotation_pending`.
 
